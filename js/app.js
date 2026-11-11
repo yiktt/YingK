@@ -781,6 +781,10 @@ document.addEventListener('DOMContentLoaded', function () {
             var input = searchForm.querySelector('input[name="s"]');
             var kw = input ? input.value.replace(/^\s+|\s+$/g, '') : '';
             if (!kw) {
+                e.preventDefault();
+                if (input) {
+                    input.focus();
+                }
                 return;
             }
             e.preventDefault();
@@ -857,7 +861,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!/^https?:$/.test(url.protocol)) {
             return;
         }
-        if (url.pathname.indexOf('/admin') === 0) {
+        if (url.pathname.indexOf('/admin') === 0 || /\/admin(\/|$)/.test(url.pathname)) {
             return;
         }
         // 含锚点的链接交给浏览器原生导航：跨页 #section 不会在 AJAX 换页时丢失。

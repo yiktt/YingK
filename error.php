@@ -109,7 +109,7 @@ if (!yingUrlIsSafe($errFaviconRaw)) {
         if (window.history.length > 1) {
             window.history.back();
         } else {
-            window.location.href = <?php echo json_encode($errHomeUrl); ?>;
+            window.location.href = <?php echo json_encode($errHomeUrl, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
         }
     });
 })();

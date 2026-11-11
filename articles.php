@@ -61,7 +61,7 @@ foreach ($groups as $group) {
 </div>
 <div class="post-content archive-body" itemprop="articleBody">
     <?php if (empty($groups)): ?>
-    <p class="list-empty">暂无文章。</p>
+    <p class="list-empty"><?php _e('暂无文章。'); ?></p>
     <?php else: ?>
     <div class="archive-tree">
         <?php $firstGroup = true; ?>

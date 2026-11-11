@@ -83,7 +83,7 @@ $friendCount = count($friends);
 <?php if ($this->options->linksShow === 'off'): ?>
     <p class="links-empty">友链暂未开放。</p>
 <?php elseif (empty($friends)): ?>
-    <p class="links-empty">还没有友链，去后台「设置外观」添加吧。</p>
+    <p class="links-empty"><?php _e('还没有友链，去后台「设置外观」添加吧。'); ?></p>
 <?php else: ?>
     <div class="links-list">
         <?php foreach ($friends as $friend): ?>

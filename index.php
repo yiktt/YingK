@@ -64,7 +64,7 @@ $this->need('header.php');
             }
             $hasPosts = true;
             $days = yingNewPostDays((int)$this->created);
-            $isNew = $days >= 0 && $days < 3;
+            $isNew = $days >= 0 && $days < YING_NEW_POST_DAYS;
             $showStamp = $isNew && ($markMode === 'stamp' || $markMode === 'both');
             $showRelative = $isNew && ($markMode === 'relative' || $markMode === 'both');
             $absDate = htmlspecialchars(date('Y年m月d日', (int)$this->created + $tzOffset), ENT_QUOTES);
@@ -91,7 +91,7 @@ $this->need('header.php');
             </div>
         <?php endwhile; ?>
         <?php if (!$hasPosts): ?>
-            <p class="list-empty">暂无文章。</p>
+            <p class="list-empty"><?php _e('暂无文章。'); ?></p>
         <?php endif; ?>
     </div>
     <?php $totalPages = max(1, (int)$this->getTotalPage()); ?>
