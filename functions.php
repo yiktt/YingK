@@ -1,6 +1,16 @@
 <?php
 if (!defined('__TYPECHO_ROOT_DIR__')) exit;
 
+// ---- 主题常量：集中管理魔法数字 ----
+/** 置顶文章最多篇数 */
+const YING_STICKY_MAX = 3;
+/** 「新文章」标记覆盖的自然日窗口 */
+const YING_NEW_POST_DAYS = 3;
+/** 浏览计数去重 Cookie 有效期（秒） */
+const YING_VIEW_COOKIE_TTL = 86400;
+/** 关于页统计/足迹/热力图缓存有效期（秒） */
+const YING_CACHE_TTL = 86400;
+
 /**
  * CSS url() 字符串安全转义
  */
@@ -217,7 +227,7 @@ function yingFontDisplayName(string $name): string
     $name = preg_replace('/[\x00-\x1F\x7F]+/u', '', $name) ?? '';
     $name = trim($name);
     if ($name === '') {
-        $name = '未命名字体';
+        $name = _t('未命名字体');
     }
     return mb_substr($name, 0, 120, 'UTF-8');
 }
@@ -437,7 +447,7 @@ function yingStickyPosts(): array
     $db = \Typecho\Db::get();
     $rows = [];
     foreach ($tokens as $token) {
-        if (count($rows) >= 3) {
+        if (count($rows) >= YING_STICKY_MAX) {
             break;
         }
         $select = $db->select('cid', 'title', 'slug', 'created')
@@ -515,9 +525,14 @@ function yingStickyPosts(): array
  */
 function yingSiteStatsCachePath(): string
 {
+    // 与足迹/热力图缓存一致：写入 PHP 临时目录，不落入 Web 根。
     $root = defined('__TYPECHO_ROOT_DIR__') ? __TYPECHO_ROOT_DIR__ : dirname(__DIR__, 3);
     $root = rtrim(str_replace('\\', '/', $root), '/');
-    return $root . '/usr/uploads/.ying-site-stats-' . substr(md5($root), 0, 12) . '.json';
+    $temp = sys_get_temp_dir();
+    if ($temp === '' || !is_dir($temp) || !is_writable($temp)) {
+        return '';
+    }
+    return rtrim(str_replace('\\', '/', $temp), '/') . '/ying-site-stats-' . substr(md5($root), 0, 12) . '.json';
 }
 
 function yingSiteStatsSignature(\Widget\Options $options, $db): string
@@ -573,7 +588,7 @@ function yingSiteStats(): array
     $db = \Typecho\Db::get();
     $cacheFile = yingSiteStatsCachePath();
     $signature = yingSiteStatsSignature($options, $db);
-    if (is_file($cacheFile) && time() - (int)filemtime($cacheFile) < 86400) {
+    if (is_file($cacheFile) && time() - (int)filemtime($cacheFile) < YING_CACHE_TTL) {
         $cached = json_decode((string)@file_get_contents($cacheFile), true);
         if (is_array($cached) && ($cached['signature'] ?? '') === $signature
             && isset($cached['stats']) && is_array($cached['stats'])) {
@@ -590,19 +605,32 @@ function yingSiteStats(): array
         }
     }
 
-    $rows = $db->fetchAll($db->select('created', 'text')->from('table.contents')
-        ->where('status = ?', 'publish')
-        ->where('created < ?', (int)$options->time)
-        ->where('type = ?', 'post'));
-
-    $posts = count($rows);
+    // 分批加载正文统计字数，避免大站点一次性把全表 text 装入内存。
+    $posts = 0;
     $words = 0;
     $earliest = null;
-    foreach ($rows as $row) {
-        $words += yingWordCount((string)$row['text']);
-        $created = (int)$row['created'];
-        if ($earliest === null || $created < $earliest) {
-            $earliest = $created;
+    $batchSize = 200;
+    for ($offset = 0; ; $offset += $batchSize) {
+        $rows = $db->fetchAll($db->select('created', 'text')->from('table.contents')
+            ->where('status = ?', 'publish')
+            ->where('created < ?', (int)$options->time)
+            ->where('type = ?', 'post')
+            ->order('cid', \Typecho\Db::SORT_ASC)
+            ->limit($batchSize)
+            ->offset($offset));
+        if (!$rows) {
+            break;
+        }
+        foreach ($rows as $row) {
+            $words += yingWordCount((string)$row['text']);
+            $created = (int)$row['created'];
+            if ($earliest === null || $created < $earliest) {
+                $earliest = $created;
+            }
+        }
+        $posts += count($rows);
+        if (count($rows) < $batchSize) {
+            break;
         }
     }
 
@@ -617,11 +645,13 @@ function yingSiteStats(): array
     }
 
     $stats = ['posts' => $posts, 'words' => $words, 'days' => $days, 'start' => $start];
-    @file_put_contents(
-        $cacheFile,
-        json_encode(['signature' => $signature, 'stats' => $stats], JSON_UNESCAPED_UNICODE),
-        LOCK_EX
-    );
+    if ($cacheFile !== '') {
+        @file_put_contents(
+            $cacheFile,
+            json_encode(['signature' => $signature, 'stats' => $stats], JSON_UNESCAPED_UNICODE),
+            LOCK_EX
+        );
+    }
     return $stats;
 }
 
@@ -777,7 +807,7 @@ function yingAboutData(): array
     $db = \Typecho\Db::get();
     $cacheFile = yingAboutDataCachePath();
     $signature = yingSiteStatsSignature($options, $db);
-    if ($cacheFile !== '' && is_file($cacheFile) && time() - (int)filemtime($cacheFile) < 86400) {
+    if ($cacheFile !== '' && is_file($cacheFile) && time() - (int)filemtime($cacheFile) < YING_CACHE_TTL) {
         $cached = json_decode((string)@file_get_contents($cacheFile), true);
         if (is_array($cached) && ($cached['signature'] ?? '') === $signature
             && isset($cached['timeline'], $cached['heatmap'])
@@ -1046,7 +1076,7 @@ function yingBumpViews(int $cid): void
                 ->rows(['cid' => $cid, 'name' => 'views', 'type' => 'int', 'int_value' => 1]));
         }
         setcookie($cookie, '1', [
-            'expires' => time() + 86400,
+            'expires' => time() + YING_VIEW_COOKIE_TTL,
             'path' => '/',
             'secure' => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
                 || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')
@@ -1064,6 +1094,11 @@ function yingBumpViews(int $cid): void
  */
 function yingCleanupLegacyViewMarks(): void
 {
+    static $done = false;
+    if ($done) {
+        return;
+    }
+    $done = true;
     try {
         $db = \Typecho\Db::get();
         $rows = $db->fetchAll($db->select('cid', 'name')->from('table.fields')
@@ -2349,7 +2384,7 @@ function themeConfig($form)
         _t('填写文章 ID 或别名（slug），用逗号分隔；按填写顺序显示，最多 3 篇。例：12, 34, my-post。置顶展示仅在首页第一页，文章会从首页普通列表移除；加密文章自动跳过。文章 ID 可在编辑页地址的 cid= 后查看。')
     );
     $stickyPosts->addRule(function ($value): bool {
-        return count(yingStickyTokens((string)$value)) <= 3;
+        return count(yingStickyTokens((string)$value)) <= YING_STICKY_MAX;
     }, _t('置顶文章最多 3 篇，请用逗号分隔。'));
     $stickyPosts->input->setAttribute('placeholder', '12, 34, my-post');
     $form->addInput($stickyPosts);
@@ -2638,7 +2673,7 @@ function themeConfigHandle(array $settings, bool $isInit): bool
     $settings['stickyPosts'] = implode(', ', array_slice(
         yingStickyTokens((string)($settings['stickyPosts'] ?? '')),
         0,
-        3
+        YING_STICKY_MAX
     ));
 
     $startDate = trim((string)($settings['siteStartDate'] ?? ''));

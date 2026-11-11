@@ -147,9 +147,9 @@
 - Apache：在 `usr/` 下放置 `.htaccess`，内容 `Require all denied`（2.4）/ `Deny from all`（2.2）后，将 `usr/uploads/` 加入例外。
 - MySQL 环境同样建议限制 `usr/backups` 等目录的访问。主题本身不读取也不依赖这些文件的可访问性。
 
-主题为前台页面发送 `X-Content-Type-Options: nosniff`、`X-Frame-Options: SAMEORIGIN`、`Referrer-Policy: strict-origin-when-cross-origin`；生产服务器建议再补 HSTS 和 CSP（CSP 需配合内联脚本 nonce/hash）。本地 PHP 内置服务器预览的 `router.php` 会阻断 `/usr` 下数据库、备份、隐藏缓存和目录列表；生产环境仍必须按上面的 Nginx / Apache 规则配置。
+主题为前台页面发送 `X-Content-Type-Options: nosniff`、`X-Frame-Options: SAMEORIGIN`、`Referrer-Policy: strict-origin-when-cross-origin`；生产服务器建议再补 HSTS 和 CSP（CSP 需配合内联脚本 nonce/hash）。部分本地预览环境的路由脚本会阻断 `/usr` 下数据库与目录列表（主题仓库不包含该脚本，由部署环境自行提供）；生产环境仍必须按上面的 Nginx / Apache 规则配置。
 
-其他与主题相关的安全约定：主题输出对标题、标签、分类、作者、一言、联系方式与友链均做 HTML 转义（`htmlspecialchars` + `ENT_QUOTES`）；`logoUrl`、`faviconUrl`、`bgUrl`、自定义字体地址走协议白名单（`http`/`https`/站内根路径），不安全地址会回落到内置资源；字体上传按文件头识别格式、限制 64MB，并拒绝任何不符合 `ying-font-<16位十六进制>.<woff2|woff|ttf|otf>` 命名的删除请求。正文字体之外的正文 HTML 由 Typecho 按作者输入原样输出（核心行为），多作者站点请自行限制作者权限或使用 HTML 过滤插件。
+其他与主题相关的安全约定：主题输出对标题、标签、分类、作者、一言、联系方式与友链均做 HTML 转义（`htmlspecialchars` + `ENT_QUOTES`）；`logoUrl`、`faviconUrl`、`bgUrl`、自定义字体地址走协议白名单（`http`/`https`/站内根路径），不安全地址会回落到内置资源；字体上传按文件头识别格式（识别阶段单文件上限 64MB，实际保存上限取服务器 ini 配置与 20MB 的较小值），并拒绝任何不符合 `ying-font-<16位十六进制>.<woff2|woff|ttf|otf>` 命名的删除请求。正文字体之外的正文 HTML 由 Typecho 按作者输入原样输出（核心行为），多作者站点请自行限制作者权限或使用 HTML 过滤插件。
 
 ## 密码文章与错误页
 
