@@ -4,7 +4,6 @@ $bgUrl = $chrome['bgRaw'];
 $hasCustomBg = $chrome['hasCustomBg'];
 $bgCss = $chrome['bgCss'];
 $fontSource = $chrome['fontSource'];
-$fontUrls = $chrome['fontUrls'];
 $hasWebFont = $chrome['hasWebFont'];
 $fontSrc = $chrome['fontSrc'];
 $readingFont = $chrome['readingFont'];
@@ -210,7 +209,7 @@ if ($this->options->yiyanSource === 'api') {
         $bodyClasses[] = 'has-custom-bg';
     }
     if ($bodyClasses): ?> class="<?php echo implode(' ', $bodyClasses); ?>"<?php endif; ?>>
-    <a class="skip-link" href="#main-content">跳到主要内容</a>
+    <a class="skip-link" href="#main-content"><?php _e('跳到主要内容'); ?></a>
     <div class="main">
         <div class="container">
             <div class="header<?php if ($yiyanAside): ?> header-yiyan-aside<?php endif; ?>">
@@ -228,7 +227,7 @@ if ($this->options->yiyanSource === 'api') {
                         </ul>
                     </nav>
                 <?php endif; ?>
-                <button type="button" id="menu-hamburger" class="menu-hamburger<?php if (!$contacts): ?> menu-hamburger-solo<?php endif; ?>" aria-label="打开菜单" aria-expanded="false" aria-controls="top-menu"><i class="ri-menu-line"></i></button>
+                <button type="button" id="menu-hamburger" class="menu-hamburger<?php if (!$contacts): ?> menu-hamburger-solo<?php endif; ?>" aria-label="<?php _e('打开菜单'); ?>" aria-expanded="false" aria-controls="top-menu"><i class="ri-menu-line"></i></button>
                 <?php if ($yiyanAside): ?>
                     <div class="site-description site-description-aside"><?php echo $yiyanHtml; ?></div>
                 </div>

@@ -194,6 +194,7 @@ document.addEventListener('DOMContentLoaded', function () {
         var hadFocusInside = topMenuEl.contains(document.activeElement);
         topMenuEl.classList.toggle('menu-open', open);
         menuHamburger.setAttribute('aria-expanded', open ? 'true' : 'false');
+        menuHamburger.setAttribute('aria-label', open ? '关闭菜单' : '打开菜单');
         if (open) {
             positionMenu();
         } else {
@@ -476,6 +477,19 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
             }, 1600);
         };
+        var fail = function () {
+            var label = btn.querySelector('span');
+            btn.classList.add('copy-failed');
+            if (label) {
+                label.textContent = '复制失败';
+            }
+            setTimeout(function () {
+                btn.classList.remove('copy-failed');
+                if (label) {
+                    label.textContent = '复制';
+                }
+            }, 1600);
+        };
         var fallbackCopy = function () {
             var ta = document.createElement('textarea');
             ta.value = code.innerText;
@@ -490,6 +504,8 @@ document.addEventListener('DOMContentLoaded', function () {
             ta.remove();
             if (ok) {
                 done();
+            } else {
+                fail();
             }
         };
         if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -531,7 +547,7 @@ document.addEventListener('DOMContentLoaded', function () {
             run();
             return;
         }
-        if (hljsState === 'loading') {
+        if (hljsState === 'loading' || hljsState === 'failed') {
             return;
         }
         hljsState = 'loading';
@@ -540,6 +556,10 @@ document.addEventListener('DOMContentLoaded', function () {
         s.onload = function () {
             hljsState = 'done';
             run();
+        };
+        s.onerror = function () {
+            // 加载失败时停止重试，代码块保持纯文本显示
+            hljsState = 'failed';
         };
         document.head.appendChild(s);
     }
@@ -628,6 +648,29 @@ document.addEventListener('DOMContentLoaded', function () {
         }, {once: true});
     }
 
+    // 局部换页时同步 head 元信息，避免 description/canonical/社交卡片停留在旧页
+    var META_SELECTORS = [
+        'meta[name="description"]',
+        'meta[name="keywords"]',
+        'link[rel="canonical"]',
+        'meta[property^="og:"]',
+        'meta[name^="twitter:"]'
+    ];
+
+    function syncHeadMeta(doc) {
+        if (!doc || !doc.head || !document.head) {
+            return;
+        }
+        META_SELECTORS.forEach(function (selector) {
+            Array.prototype.slice.call(document.head.querySelectorAll(selector)).forEach(function (el) {
+                el.parentNode.removeChild(el);
+            });
+            Array.prototype.slice.call(doc.head.querySelectorAll(selector)).forEach(function (el) {
+                document.head.appendChild(document.adoptNode(el));
+            });
+        });
+    }
+
     function swapPage(doc, href) {
         var container = document.querySelector('.container');
         var newContainer = doc.querySelector('.container');
@@ -712,6 +755,7 @@ document.addEventListener('DOMContentLoaded', function () {
         document.body.classList.toggle('is-post', !!document.querySelector('.back-float .float-btn'));
 
         document.title = doc.title;
+        syncHeadMeta(doc);
         closeSearch();
         updateScrollButtons();
         decorateCodeBlocks();

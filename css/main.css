@@ -226,6 +226,10 @@ a img {
     color: #7ee2a8;
 }
 
+.code-copy.copy-failed {
+    color: #e08a72;
+}
+
 .code-block pre,
 .post-content pre {
     margin: 0;
@@ -703,9 +707,7 @@ ul {
     line-height: 1.6;
 }
 
-.recent-posts .posts .post .time,
-.post .post-header .time,
-.list .posts .post .time {
+.recent-posts .posts .post .time {
     font-size: 0.725rem;
     color: var(--time);
     margin-bottom: 2px;
@@ -2008,71 +2010,6 @@ body.has-custom-bg .main {
     line-height: 1.3;
 }
 
-/* 关于页统计：注记栏（位置由后台选择：标题下方 / 文末落款） */
-
-.about-stats {
-    display: flex;
-    flex-direction: column;
-    max-width: 330px;
-    margin-top: 4px;
-}
-
-.about-stats.is-end {
-    margin-top: 22px;
-    margin-bottom: 2px;
-}
-
-.about-stats.is-align-center {
-    margin-right: auto;
-    margin-left: auto;
-}
-
-.about-stats.is-align-right {
-    margin-left: auto;
-}
-
-.about-stats .as-row {
-    display: flex;
-    align-items: baseline;
-    gap: 10px;
-    padding: 6px 0;
-}
-
-.about-stats .as-k {
-    font-size: 11.5px;
-    letter-spacing: 0.18em;
-    color: var(--faint);
-    white-space: nowrap;
-}
-
-.about-stats .as-leader {
-    flex: 1;
-    height: 1px;
-    margin-bottom: 4px;
-    background: repeating-linear-gradient(90deg, var(--border-strong) 0 1.5px, transparent 1.5px 6px);
-    opacity: 0.8;
-}
-
-.about-stats .as-v {
-    font-family: 'Times New Roman', Georgia, serif;
-    font-variant-numeric: tabular-nums;
-    font-weight: 600;
-    font-size: 15px;
-    line-height: 1.2;
-    color: var(--text);
-    white-space: nowrap;
-}
-
-/* 单位字（篇 / 字 / 年 / 天）用朱砂色 */
-.about-stats .as-v .u {
-    font-style: normal;
-    font-weight: 400;
-    font-size: 11px;
-    letter-spacing: 0.04em;
-    color: var(--new-accent);
-    margin-left: 3px;
-}
-
 /* ===== 关于页：站点档案（dossier） ===== */
 
 .about-eyebrow {
@@ -2171,28 +2108,6 @@ body.has-custom-bg .main {
     display: none;
 }
 
-.about-dossier-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-    gap: 14px;
-    margin: 0 0 14px;
-}
-
-.about-dossier-grid.is-single {
-    grid-template-columns: minmax(0, 1fr);
-}
-
-.about-dossier-card {
-    min-width: 0;
-    overflow: hidden;
-    padding: 18px 18px 16px;
-    border: 1px solid var(--border-soft);
-    border-radius: 11px;
-    background: rgba(var(--card-rgb), .34);
-}
-
-.about-dossier .about-dossier-card-title,
 .about-dossier .about-dossier-section-title {
     margin: 0 0 11px;
     padding: 0;
@@ -2203,115 +2118,10 @@ body.has-custom-bg .main {
     line-height: 1.5;
 }
 
-.about-dossier .about-dossier-card-title::before,
 .about-dossier .about-dossier-section-title::before {
     display: none;
 }
 
-.about-dossier .about-dossier-body p {
-    margin: 0 0 10px;
-    font-size: .9rem;
-    line-height: 1.85;
-}
-
-.about-dossier .about-dossier-body p:last-child {
-    margin-bottom: 0;
-}
-
-.about-dossier .about-dossier-card-intro .about-dossier-body > p:first-child {
-    font-size: .98rem;
-    line-height: 1.86;
-}
-
-.about-dossier-card .about-quote {
-    margin: 12px 0 0;
-    font-size: .94em;
-    line-height: 1.8;
-}
-
-.about-dossier-topics {
-    display: grid;
-    gap: 9px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.about-dossier-topics li {
-    display: grid;
-    grid-template-columns: minmax(4.5em, auto) minmax(0, 1fr);
-    gap: 10px;
-    padding: 0 0 9px;
-    border-bottom: 1px solid var(--border-soft);
-}
-
-.about-dossier-topics li:last-child {
-    padding-bottom: 0;
-    border-bottom: 0;
-}
-
-.about-dossier-topics strong {
-    color: var(--text);
-    font-size: .88rem;
-    font-weight: 600;
-    line-height: 1.7;
-}
-
-.about-dossier-topics span {
-    min-width: 0;
-    color: var(--link-muted);
-    font-size: .85rem;
-    line-height: 1.7;
-    overflow-wrap: anywhere;
-}
-
-.about-dossier-card .about-stack-table {
-    margin-bottom: 0;
-}
-
-/* 档案版技术栈在双栏卡内始终用清单，避免半宽表格把组件值拆成多行 */
-.about-dossier-card-stack .about-stack-table,
-.about-dossier-card-stack .about-stack-table tbody,
-.about-dossier-card-stack .about-stack-table tr,
-.about-dossier-card-stack .about-stack-table td {
-    display: block;
-    width: auto;
-}
-
-.about-dossier-card-stack .about-stack-table thead {
-    display: none;
-}
-
-.about-dossier-card-stack .about-stack-table tr {
-    padding: 8px 0;
-    border-bottom: 1px solid var(--border-soft);
-}
-
-.about-dossier-card-stack .about-stack-table tr:last-child {
-    border-bottom: 0;
-}
-
-.about-dossier-card-stack .about-stack-table td {
-    padding: 0;
-    border: 0;
-}
-
-.about-dossier-card-stack .about-stack-table td:first-child {
-    width: auto;
-    margin-bottom: 3px;
-    color: var(--faint);
-    font-size: 10px;
-    letter-spacing: .08em;
-    white-space: normal;
-}
-
-.about-dossier-card-stack .about-stack-table td:last-child {
-    color: var(--text);
-    font-size: .9rem;
-    line-height: 1.6;
-}
-
-/* D · 摘录笺：内容板块改为单栏页边摘录，不再使用卡片壳 */
 .about-letter {
     max-width: 540px;
     margin: 0 auto;
@@ -2668,14 +2478,6 @@ body.has-custom-bg .main {
 }
 
 @media (max-width: 680px) {
-    .about-dossier-grid {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .about-dossier-card {
-        padding: 16px 15px 14px;
-    }
-
     .about-stat-card {
         padding: 12px 10px 10px;
     }
@@ -2703,11 +2505,6 @@ body.has-custom-bg .main {
     .about-stat-value {
         font-size: clamp(1.05rem, 4.8vw, 1.35rem);
         letter-spacing: -0.01em;
-    }
-
-    .about-dossier-topics li {
-        grid-template-columns: minmax(3.8em, auto) minmax(0, 1fr);
-        gap: 7px;
     }
 }
 

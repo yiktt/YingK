@@ -17,17 +17,17 @@
         </div>
     </div>
     <div class="top-menu" id="top-menu">
-        <button type="button" id="menu-handle" class="top-menu-btn menu-handle" title="收起 / 展开菜单" aria-label="收起或展开菜单" aria-expanded="true" aria-controls="top-menu-items"><i class="ri-arrow-up-s-line"></i></button>
+        <button type="button" id="menu-handle" class="top-menu-btn menu-handle" title="<?php _e('收起 / 展开菜单'); ?>" aria-label="<?php _e('收起或展开菜单'); ?>" aria-expanded="true" aria-controls="top-menu-items"><i class="ri-arrow-up-s-line"></i></button>
         <div class="top-menu-items open" id="top-menu-items">
-            <button type="button" id="theme-toggle" class="top-menu-btn" aria-label="切换夜间或白天模式" aria-pressed="false"><i class="ri-moon-line"></i></button>
-            <button type="button" id="search-btn" class="top-menu-btn" aria-label="打开搜索" aria-expanded="false" aria-controls="search-panel"><i class="ri-search-line"></i></button>
-            <a href="<?php $this->options->feedUrl(); ?>" target="_blank" rel="noopener" class="top-menu-btn" aria-label="RSS 订阅"><i class="ri-rss-line"></i></a>
+            <button type="button" id="theme-toggle" class="top-menu-btn" aria-label="<?php _e('切换夜间或白天模式'); ?>" aria-pressed="false"><i class="ri-moon-line"></i></button>
+            <button type="button" id="search-btn" class="top-menu-btn" aria-label="<?php _e('打开搜索'); ?>" aria-expanded="false" aria-controls="search-panel"><i class="ri-search-line"></i></button>
+            <a href="<?php $this->options->feedUrl(); ?>" target="_blank" rel="noopener" class="top-menu-btn" aria-label="<?php _e('RSS 订阅'); ?>"><i class="ri-rss-line"></i></a>
         </div>
     </div>
     <form id="search-panel" class="search-panel" method="post" action="<?php $this->options->siteUrl(); ?>" role="search">
         <span class="search-hinges" aria-hidden="true"><i></i><i></i></span>
         <span class="search-ico" aria-hidden="true"><i class="ri-search-line"></i></span>
-        <input type="text" name="s" placeholder="搜索整站内容…" aria-label="搜索关键字"/>
+        <input type="text" name="s" placeholder="<?php _e('搜索整站内容…'); ?>" aria-label="<?php _e('搜索关键字'); ?>"/>
         <span class="search-esc" aria-hidden="true">esc</span>
     </form>
     <div class="float-actions">
