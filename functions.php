@@ -1509,7 +1509,8 @@ function yingAboutMainHtml(): string
  */
 function yingContentHtml(string $html): string
 {
-    return preg_replace_callback('/<img\b([^>]*)>/i', function (array $m): string {
+    // 引号内的 ">" 不视为标签结束（如 alt="A > B"），否则标签会在属性中间被截断
+    return preg_replace_callback('/<img\b((?:[^>"\']|"[^"]*"|\'[^\']*\')*)>/i', function (array $m): string {
         $attrs = rtrim($m[1]);
         if (preg_match('/\bloading\s*=/i', $attrs)) {
             return $m[0];

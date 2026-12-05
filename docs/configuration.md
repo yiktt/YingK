@@ -158,7 +158,7 @@
 - **错误页接管（可选）**：Typecho 核心异常（如核心直接抛出的 403、数据库 503）默认使用内置极简页。要在主题版式中显示，在站点根目录 `config.inc.php` 中加一行（路径按你的主题目录名调整）：
 
 ```php
-define('__TYPECHO_EXCEPTION_FILE__', __DIR__ . '/usr/themes/Ying/error.php');
+define('__TYPECHO_EXCEPTION_FILE__', __DIR__ . '/usr/themes/YingK/error.php');
 ```
 
   启用后：403 显示「编年 · 口令不符 + 403 + 封印」，其他 5xx 显示「编年 · 出错」变体；错误文案取自核心，支持「再试一次（返回上一页）」与「返回首页」。不启用时主题其余功能不受影响。
