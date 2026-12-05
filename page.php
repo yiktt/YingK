@@ -1,4 +1,8 @@
 <?php if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+// 设有口令的页面（含已解锁）内容依赖 Cookie，禁止共享缓存。
+if ((string)$this->password !== '') {
+    yingPrivateCacheHeaders();
+}
 $this->need('header.php');
 if ($this->hidden) {
     echo yingLockedPageHtml($this);

@@ -291,6 +291,27 @@ function yingFontLibraryFromOptions($options = null): array
     return array_values($library);
 }
 
+/**
+ * 按上传目录重建字体库（切换/重新激活主题时用，避免字体索引丢失后文件成孤儿）。
+ */
+function yingFontLibraryScan(): array
+{
+    $dir = yingFontUploadDir();
+    if (!is_dir($dir)) {
+        return [];
+    }
+    $library = [];
+    foreach ((array)@scandir($dir) as $file) {
+        if (is_string($file) && yingIsLocalFont($file) && is_file($dir . '/' . $file)) {
+            $library[] = yingFontMetaFromFile($file);
+        }
+    }
+    usort($library, static function (array $a, array $b): int {
+        return ((int)($a['time'] ?? 0)) <=> ((int)($b['time'] ?? 0));
+    });
+    return $library;
+}
+
 function yingFontSelectedFromList(array $library, string $wanted = ''): string
 {
     foreach ($library as $item) {
@@ -394,8 +415,11 @@ function yingThemeChrome($options = null): array
     }, $fontUrls));
     $readingFont = yingFontStack($hasWebFont);
 
-    $bgRaw = $options->bgUrl ? (string)$options->bgUrl : $options->themeUrl . '/img/bg-default.jpg';
-    $hasCustomBg = trim((string)$options->bgUrl) !== '';
+    $bgValue = trim((string)$options->bgUrl);
+    $defaultBg = $options->themeUrl . '/img/bg-default.jpg';
+    // 与 logo/favicon 一致：渲染时仍做协议白名单，非法值回落到内置背景。
+    $hasCustomBg = $bgValue !== '' && yingUrlIsSafe($bgValue);
+    $bgRaw = $hasCustomBg ? $bgValue : $defaultBg;
     $bgCss = yingCssUrl($bgRaw);
 
     $cardAlpha = yingCardAlphaValue((string)$options->cardAlpha);
@@ -574,24 +598,29 @@ function yingSiteStatsSignature(\Widget\Options $options, $db): string
         'start' => trim((string)$options->siteStartDate),
         'timezone' => (int)$options->timezone,
         'serverTimezone' => (int)$options->serverTimezone,
-        'day' => date('Y-m-d'),
+        // 按站点时区取日期，避免服务器时区导致缓存刷新时机漂移
+        'day' => date('Y-m-d', time() + (int)$options->timezone - (int)$options->serverTimezone),
     ], JSON_UNESCAPED_UNICODE));
 }
 
 /**
  * 关于页统计：已发布文章数、总字数、运行天数
  * 建站日期取后台设置，未设置时回退到最早一篇文章的日期
+ *
+ * $needWords 为 false 时跳过正文遍历与字数累计（后台未勾选「总字数」时避免全表扫描）。
  */
-function yingSiteStats(): array
+function yingSiteStats(bool $needWords = true): array
 {
     $options = \Widget\Options::alloc();
     $db = \Typecho\Db::get();
+    $offset = (int)$options->timezone - (int)$options->serverTimezone;
     $cacheFile = yingSiteStatsCachePath();
     $signature = yingSiteStatsSignature($options, $db);
     if (is_file($cacheFile) && time() - (int)filemtime($cacheFile) < YING_CACHE_TTL) {
         $cached = json_decode((string)@file_get_contents($cacheFile), true);
         if (is_array($cached) && ($cached['signature'] ?? '') === $signature
-            && isset($cached['stats']) && is_array($cached['stats'])) {
+            && isset($cached['stats']) && is_array($cached['stats'])
+            && (!$needWords || !empty($cached['wordsReady']))) {
             $stats = $cached['stats'];
             if (isset($stats['posts'], $stats['words'], $stats['start'])
                 && array_key_exists('days', $stats)) {
@@ -622,7 +651,9 @@ function yingSiteStats(): array
             break;
         }
         foreach ($rows as $row) {
-            $words += yingWordCount((string)$row['text']);
+            if ($needWords) {
+                $words += yingWordCount((string)$row['text']);
+            }
             $created = (int)$row['created'];
             if ($earliest === null || $created < $earliest) {
                 $earliest = $created;
@@ -636,21 +667,29 @@ function yingSiteStats(): array
 
     $start = trim((string)$options->siteStartDate);
     if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $start) || !strtotime($start)) {
-        $start = $earliest !== null ? date('Y-m-d', $earliest) : '';
+        // 与时间线一致：回退日期按站点时区换算，避免服务器时区差异导致差一天
+        $start = $earliest !== null ? date('Y-m-d', $earliest + $offset) : '';
     }
 
     $days = null;
     if ($start !== '') {
-        $days = max(0, (int)round((strtotime(date('Y-m-d')) - strtotime($start)) / 86400)) + 1;
+        $todayLocal = date('Y-m-d', time() + $offset);
+        $days = max(0, (int)round((strtotime($todayLocal) - strtotime($start)) / 86400)) + 1;
     }
 
     $stats = ['posts' => $posts, 'words' => $words, 'days' => $days, 'start' => $start];
     if ($cacheFile !== '') {
-        @file_put_contents(
+        $written = @file_put_contents(
             $cacheFile,
-            json_encode(['signature' => $signature, 'stats' => $stats], JSON_UNESCAPED_UNICODE),
+            json_encode(
+                ['signature' => $signature, 'wordsReady' => $needWords, 'stats' => $stats],
+                JSON_UNESCAPED_UNICODE
+            ),
             LOCK_EX
         );
+        if ($written !== false) {
+            @chmod($cacheFile, 0600);
+        }
     }
     return $stats;
 }
@@ -820,11 +859,14 @@ function yingAboutData(): array
         'heatmap' => yingAboutHeatmapData(),
     ];
     if ($cacheFile !== '') {
-        @file_put_contents(
+        $written = @file_put_contents(
             $cacheFile,
             json_encode(['signature' => $signature, 'timeline' => $data['timeline'], 'heatmap' => $data['heatmap']], JSON_UNESCAPED_UNICODE),
             LOCK_EX
         );
+        if ($written !== false) {
+            @chmod($cacheFile, 0600);
+        }
     }
     return $data;
 }
@@ -853,23 +895,6 @@ function yingAboutStatsAlign(): string
     return in_array($align, ['center', 'right'], true) ? $align : 'left';
 }
 
-/**
- * 运行时长（数字后「年 / 天」用朱砂色标记）
- */
-function yingUptimeHtml(int $days): string
-{
-    if ($days < 365) {
-        return number_format($days) . '<span class="u">' . _t('天') . '</span>';
-    }
-    $years = intdiv($days, 365);
-    $rest = $days % 365;
-    $out = number_format($years) . '<span class="u">' . _t('年') . '</span>';
-    if ($rest > 0) {
-        $out .= ' ' . number_format($rest) . '<span class="u">' . _t('天') . '</span>';
-    }
-    return $out;
-}
-
 function yingAboutShowTimeline(): bool
 {
     return (string)\Widget\Options::alloc()->aboutShowTimeline !== 'off';
@@ -889,7 +914,7 @@ function yingAboutStatsItems(): array
     if (!$enabled) {
         return [];
     }
-    $stats = yingSiteStats();
+    $stats = yingSiteStats(in_array('words', $enabled, true));
     $items = [];
     if (in_array('posts', $enabled, true) && (int)$stats['posts'] > 0) {
         $items[] = ['label' => _t('文章'), 'value' => number_format((int)$stats['posts']), 'unit' => _t('篇'), 'title' => ''];
@@ -999,11 +1024,7 @@ function yingFontLibraryHtml(array $library, string $selected, array $pendingDel
 
         $html .= '<div class="ying-font-card' . ($active ? ' is-active' : '') . ($pending ? ' is-pending-delete' : '') . '"'
             . ' style="--ying-preview:\'YingPreview-' . $index . '\'"'
-            . ' data-file="' . htmlspecialchars($file, ENT_QUOTES, 'UTF-8') . '"'
-            . ' data-name="' . $name . '"'
-            . ' data-format="' . htmlspecialchars($format, ENT_QUOTES, 'UTF-8') . '"'
-            . ' data-size="' . htmlspecialchars(yingFormatBytes((int)$font['size']), ENT_QUOTES, 'UTF-8') . '"'
-            . ' data-date="' . date('Y-m-d', (int)$font['time']) . '">';
+            . ' data-file="' . htmlspecialchars($file, ENT_QUOTES, 'UTF-8') . '">';
         $html .= '<input type="radio" name="fontLocal" id="' . $id . '" value="' . htmlspecialchars($file, ENT_QUOTES, 'UTF-8') . '"'
             . ' aria-label="' . $name . '"' . ($active ? ' checked' : '') . '>';
         $html .= '<label class="ying-font-card-main" for="' . $id . '">';
@@ -1072,8 +1093,15 @@ function yingBumpViews(int $cid): void
             ->expression('int_value', 'int_value + 1')
             ->where('cid = ?', $cid)->where('name = ?', 'views'));
         if ($affected === 0) {
-            $db->query($db->insert('table.fields')
-                ->rows(['cid' => $cid, 'name' => 'views', 'type' => 'int', 'int_value' => 1]));
+            try {
+                $db->query($db->insert('table.fields')
+                    ->rows(['cid' => $cid, 'name' => 'views', 'type' => 'int', 'int_value' => 1]));
+            } catch (\Exception $e) {
+                // 并发首访：其他请求已插入时主键冲突，补一次自增避免丢计数
+                $db->query($db->update('table.fields')
+                    ->expression('int_value', 'int_value + 1')
+                    ->where('cid = ?', $cid)->where('name = ?', 'views'));
+            }
         }
         setcookie($cookie, '1', [
             'expires' => time() + YING_VIEW_COOKIE_TTL,
@@ -1134,7 +1162,12 @@ function yingGetViews(int $cid): int
  */
 function yingWordCount(string $html): int
 {
-    $text = trim(preg_replace('/\s+/u', '', strip_tags($html)));
+    // 仅把"不像标签"的裸 "<" 转义，避免 strip_tags 把 "a<b" 这类正文当成标签吞掉。
+    $html = preg_replace('/<(?!(?:\/?[a-zA-Z][a-zA-Z0-9]*(?:\s[^<>]*)?\/?>|!--))/', '&lt;', $html) ?? $html;
+    $text = strip_tags($html);
+    // 还原实体后按字符计数（&amp;、&nbsp; 等不应被当成长度），并去掉各类空白。
+    $text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $text = preg_replace('/[\s\x{00A0}\x{3000}]+/u', '', $text) ?? '';
     return mb_strlen($text, 'UTF-8');
 }
 
@@ -2665,7 +2698,7 @@ function themeConfigHandle(array $settings, bool $isInit): bool
     $theme = $isInit
         ? trim((string)\Typecho\Request::getInstance()->get('change'), './')
         : trim((string)$options->theme, './');
-    if ($theme === '') {
+    if ($theme === '' || !preg_match('/^[A-Za-z0-9_-]+$/', $theme)) {
         return false;
     }
 
@@ -2692,8 +2725,12 @@ function themeConfigHandle(array $settings, bool $isInit): bool
     if ($isInit) {
         $settings['fontSource'] = 'cdn';
         $settings['fontLocal'] = '';
-        $settings['fontLibrary'] = '[]';
         $settings['fontUrl'] = '';
+        // 重新激活主题时按目录重建字体索引，避免索引被清零后已上传文件失去引用。
+        $settings['fontLibrary'] = json_encode(
+            yingFontLibraryScan(),
+            JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE
+        ) ?: '[]';
     } else {
         $library = yingFontLibraryFromOptions($options);
         $selected = trim((string)($settings['fontLocal'] ?? ''));
@@ -2774,12 +2811,17 @@ function themeConfigHandle(array $settings, bool $isInit): bool
         }
         $settings['fontSource'] = $source;
         $settings['fontLocal'] = $selected;
-        $libraryJson = json_encode($library, JSON_UNESCAPED_UNICODE);
+        $libraryJson = json_encode($library, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
         $settings['fontLibrary'] = $libraryJson === false ? '[]' : $libraryJson;
     }
 
     $name = 'theme:' . $theme;
-    $value = json_encode($settings);
+    // 非法 UTF-8 用替换字符兜底，避免 json_encode 返回 false 后把主题设置写成空值。
+    $value = json_encode($settings, JSON_INVALID_UTF8_SUBSTITUTE);
+    if ($value === false) {
+        yingAdminFlash('设置包含无法编码的内容，本次未保存。');
+        return false;
+    }
     $db = \Typecho\Db::get();
     $exists = $db->fetchRow($db->select('name')->from('table.options')->where('name = ?', $name));
     if ($exists) {

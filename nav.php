@@ -2,7 +2,7 @@
 <nav class="nav" aria-label="主导航">
     <ul class="flat">
         <?php $isHomeActive = $this->is('index') || $this->is('post') || $this->is('archive'); ?>
-        <li<?php if ($isHomeActive): ?> class="active"<?php endif; ?>><a href="<?php $this->options->siteUrl(); ?>"<?php if ($this->is('index')): ?> aria-current="page"<?php endif; ?>>首页</a></li>
+        <li<?php if ($isHomeActive): ?> class="active"<?php endif; ?>><a href="<?php $this->options->siteUrl(); ?>"<?php if ($isHomeActive): ?> aria-current="<?php echo $this->is('index') ? 'page' : 'true'; ?>"<?php endif; ?>>首页</a></li>
         <?php \Widget\Contents\Page\Rows::alloc()->to($pages); ?>
         <?php while ($pages->next()): ?>
             <?php if ($this->options->linksShow === 'off' && $pages->template === 'links.php') { continue; } ?>

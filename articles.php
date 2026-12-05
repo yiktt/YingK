@@ -23,6 +23,30 @@ $rows = $db->fetchAll($db->select('cid', 'title', 'slug', 'created', 'password',
     ->where('type = ?', 'post')
     ->order('created', \Typecho\Db::SORT_DESC));
 $groups = [];
+// 自定义固定链接可能包含 [category]/[year]/[month]/[day] 等参数，
+// Router::url() 对缺失参数会填成字面量 → 链接 404，这里按路由声明补齐。
+$route = \Typecho\Router::get('post');
+$routeParams = is_array($route) && isset($route['params']) && is_array($route['params'])
+    ? $route['params'] : [];
+$categoryMap = [];
+if (in_array('category', $routeParams, true) && $rows) {
+    $rowCids = [];
+    foreach ($rows as $row) {
+        $rowCids[] = (int)$row['cid'];
+    }
+    $categoryRows = $db->fetchAll($db->select('table.relationships.cid', 'table.metas.slug')
+        ->from('table.relationships')
+        ->join('table.metas', 'table.relationships.mid = table.metas.mid')
+        ->where('table.relationships.cid IN ?', $rowCids)
+        ->where('table.metas.type = ?', 'category'));
+    foreach ($categoryRows as $categoryRow) {
+        $categoryCid = (int)$categoryRow['cid'];
+        $categorySlug = (string)$categoryRow['slug'];
+        if (!isset($categoryMap[$categoryCid]) && $categorySlug !== '') {
+            $categoryMap[$categoryCid] = $categorySlug;
+        }
+    }
+}
 foreach ($rows as $row) {
     $localTime = (int)$row['created'] + $offset;
     $key = date('Y-m', $localTime);
@@ -42,10 +66,19 @@ foreach ($rows as $row) {
         && (int)$row['authorId'] !== (int)$this->user->uid
         && !$this->user->pass('editor', true);
     $groups[$key]['count']++;
+    $permalinkParams = [
+        'cid' => (int)$row['cid'],
+        'slug' => urlencode((string)$row['slug']),
+        'category' => isset($categoryMap[(int)$row['cid']]) ? urlencode($categoryMap[(int)$row['cid']]) : '',
+        'year' => date('Y', $localTime),
+        'month' => date('m', $localTime),
+        'day' => date('d', $localTime),
+        'directory' => '',
+    ];
     $groups[$key]['posts'][] = [
         'title' => (string)$row['title'],
         'locked' => $isHidden,
-        'permalink' => \Typecho\Router::url('post', $row, $this->options->index),
+        'permalink' => \Typecho\Router::url('post', $permalinkParams, $this->options->index),
         'day' => date('m.d', $localTime),
     ];
 }

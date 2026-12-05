@@ -32,13 +32,15 @@ $this->need('header.php');
         if (!in_array($markMode, ['none', 'stamp', 'relative', 'both'], true)) {
             $markMode = 'none';
         }
-        $isStickyHome = $this->is('index') || $this->is('front');
+        // 置顶只在首页第 1 页生效：第 2 页及以后既不渲染置顶区，
+        // 也不应把置顶文章从普通列表里跳过（否则末页会变空/半空）。
+        $isStickyHome = ($this->is('index') || $this->is('front')) && (int)$this->currentPage === 1;
         $stickyPosts = $isStickyHome ? yingStickyPosts() : [];
         $stickyIds = [];
         foreach ($stickyPosts as $stickyPost) {
             $stickyIds[(int)$stickyPost['cid']] = true;
         }
-        $showSticky = $isStickyHome && (int)$this->currentPage === 1 && !empty($stickyPosts);
+        $showSticky = $isStickyHome && !empty($stickyPosts);
         $hasPosts = $showSticky;
         $tzOffset = (int)$this->options->timezone - (int)$this->options->serverTimezone;
         ?>

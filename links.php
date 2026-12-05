@@ -81,11 +81,10 @@ $friendCount = count($friends);
 </header>
 <div class="post-content links-body">
 <?php if ($this->options->linksShow === 'off'): ?>
-    <p class="links-empty">友链暂未开放。</p>
+    <p class="links-empty"><?php _e('友链暂未开放。'); ?></p>
 <?php elseif (empty($friends)): ?>
     <p class="links-empty"><?php _e('还没有友链，去后台「设置外观」添加吧。'); ?></p>
 <?php else: ?>
-    <div class="links-list">
         <?php foreach ($friends as $friend): ?>
         <a class="links-row" href="<?php echo htmlspecialchars($friend['url'], ENT_QUOTES); ?>" target="_blank" rel="noopener">
             <span class="links-name"><?php echo htmlspecialchars($friend['name']); ?></span>
@@ -93,8 +92,7 @@ $friendCount = count($friends);
             <span class="links-host"><?php echo htmlspecialchars($friend['host']); ?></span>
         </a>
         <?php endforeach; ?>
-    </div>
-    <p class="links-note">欢迎交换友链 · 可通过右上角的联系方式找到我</p>
+    <p class="links-note"><?php _e('欢迎交换友链 · 可通过右上角的联系方式找到我'); ?></p>
 <?php endif; ?>
 </div>
 <?php $this->need('footer.php'); ?>

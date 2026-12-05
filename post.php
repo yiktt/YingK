@@ -8,12 +8,14 @@ $lockToken = $isLockedPost ? (string)$this->security->getToken($this->permalink)
 
 /** 锁定态口令校验：正确则写入核心同名的解锁 cookie 并回跳本页，错误则同页提示 */
 if ($isLockedPost && $isLockSubmit) {
-    if (!hash_equals($lockToken, (string)$this->request->get('yingLockToken'))) {
+    $givenToken = $this->request->get('yingLockToken');
+    if (!hash_equals($lockToken, is_string($givenToken) ? $givenToken : '')) {
         // 不信任外部 Referer；回到固定文章地址，避免开放跳转。
         $this->response->redirect($this->permalink);
     }
 
-    if (hash_equals((string)$this->password, (string)$this->request->get('yingLockPass'))) {
+    $givenPass = $this->request->get('yingLockPass');
+    if (hash_equals((string)$this->password, is_string($givenPass) ? $givenPass : '')) {
         // 值仍需与 Typecho 核心同名 cookie 一致；单独设置安全属性，避免 JS 读取口令。
         $cookieName = \Typecho\Cookie::getPrefix() . 'protectPassword_' . $this->cid;
         $cookieValue = (string)$this->password;
@@ -34,7 +36,10 @@ if ($isLockedPost && $isLockSubmit) {
     $lockError = true;
 }
 
-yingPrivateCacheHeaders();
+// 设有口令的文章（含已解锁）内容依赖 Cookie，禁止共享缓存；普通文章保持可缓存。
+if ((string)$this->password !== '') {
+    yingPrivateCacheHeaders();
+}
 
 $this->need('header.php');
 ?>
