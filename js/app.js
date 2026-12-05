@@ -11,6 +11,22 @@ if ('scrollRestoration' in history) {
 document.addEventListener('DOMContentLoaded', function () {
     var root = document.documentElement;
 
+    // 整页加载（刷新/直达）时恢复上次阅读位置：原生恢复已在顶部关闭，
+    // 这里读回历史条目中保存的偏移；带锚点的 URL 交给浏览器原生跳转。
+    if (!location.hash) {
+        var initialScroll = getScrollState();
+        if (initialScroll > 0) {
+            var restoreScroll = function () {
+                window.scrollTo(0, initialScroll);
+            };
+            restoreScroll();
+            if (window.requestAnimationFrame) {
+                requestAnimationFrame(restoreScroll);
+            }
+            window.addEventListener('load', restoreScroll, {once: true});
+        }
+    }
+
     // ===== 夜间 / 白天模式切换 =====
     var toggle = document.getElementById('theme-toggle');
 
@@ -532,6 +548,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // ===== AJAX 局部加载：页头保持不动，仅替换页头以下内容 =====
     var navLock = false;
+    var lastUrl = location.href;
     var progress = document.createElement('div');
     progress.className = 'nav-progress';
     progress.setAttribute('aria-hidden', 'true');
@@ -751,6 +768,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     throw new Error('page contains script');
                 }
                 swapPage(doc, finalHref);
+                lastUrl = finalHref;
                 if (push) {
                     history.pushState({yingScroll: 0}, '', finalHref);
                     try {
@@ -873,7 +891,18 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     // 浏览器前进 / 后退
+    function stripHash(url) {
+        var i = url.indexOf('#');
+        return i === -1 ? url : url.slice(0, i);
+    }
+
     window.addEventListener('popstate', function () {
+        // 仅 hash 变化（页内锚点）：交给浏览器原生滚动，不重新拉取整页
+        if (stripHash(lastUrl) === stripHash(location.href)) {
+            lastUrl = location.href;
+            return;
+        }
+        lastUrl = location.href;
         navigate(location.href, false);
     });
 });

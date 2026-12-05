@@ -417,6 +417,12 @@ a:hover {
     margin: 0.25em 0;
 }
 
+/* 长链接 / 无空格长串在窄屏下强制折行，避免撑破正文容器 */
+.post-content p,
+.post-content li {
+    overflow-wrap: break-word;
+}
+
 h1, h2, h3, h4, h5, h6 {
     line-height: 1.2;
     font-weight: 400;
@@ -1109,8 +1115,9 @@ a.top-menu-btn:hover {
         border-radius: 7px;
     }
 
+    /* 16px 以下会触发 iOS Safari 聚焦时自动放大页面 */
     .search-panel input {
-        font-size: 15px;
+        font-size: 16px;
     }
 
     /* 触屏没有 esc 键，聚焦/关闭改用点空白 */
@@ -1883,11 +1890,15 @@ body.has-custom-bg .main {
 }
 
 .links-name {
-    flex: none;
+    /* 可收缩 + 单行省略：超长名称不撑破整行（桌面与窄屏一致） */
+    flex: 0 1 auto;
     min-width: 104px;
+    overflow: hidden;
     font-size: 14px;
     font-weight: 500;
     color: var(--text);
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .links-desc {
@@ -1947,7 +1958,9 @@ body.has-custom-bg .main {
 }
 
 @media (max-width: 567px) {
+    /* 隐藏描述后名称占据剩余宽度，仍需允许收缩到容器内 */
     .links-name {
+        flex: 1 1 auto;
         min-width: 0;
     }
 
@@ -1956,7 +1969,7 @@ body.has-custom-bg .main {
     }
 
     .links-host {
-        margin-left: auto;
+        flex: none;
     }
 }
 
@@ -2684,6 +2697,12 @@ body.has-custom-bg .main {
 
     .about-heatmap-grid {
         gap: 1px;
+    }
+
+    /* 三列卡片在窄屏下空间不足，缩小字号避免数字被裁切 */
+    .about-stat-value {
+        font-size: clamp(1.05rem, 4.8vw, 1.35rem);
+        letter-spacing: -0.01em;
     }
 
     .about-dossier-topics li {
