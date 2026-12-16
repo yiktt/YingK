@@ -20,34 +20,6 @@ if (!yingUrlIsSafe($faviconRaw)) {
 $faviconUrl = htmlspecialchars($faviconRaw, ENT_QUOTES);
 $siteTitle = (string)$this->options->title;
 
-// 字体 CDN 预连接
-$preconnects = [];
-if ($fontSource === 'cdn') {
-    $preconnects[] = 'https://cdn.jsdelivr.net';
-    $preconnects[] = 'https://fastly.jsdelivr.net';
-} elseif ($fontSource === 'custom') {
-    $fontUrlRaw = trim((string)$this->options->fontUrl);
-    $fontHost = parse_url($fontUrlRaw, PHP_URL_HOST);
-    $fontScheme = parse_url($fontUrlRaw, PHP_URL_SCHEME);
-    if (is_string($fontHost) && $fontHost !== '' && is_string($fontScheme)
-        && in_array(strtolower($fontScheme), ['http', 'https'], true)) {
-        $preconnects[] = strtolower($fontScheme) . '://' . $fontHost;
-    }
-}
-
-// 外部图源预连接（头像 / 背景图 / 站点图标；同源跳过；图片走 no-cors 连接，不带 crossorigin）
-$imagePreconnects = [];
-$siteHost = strtolower((string)parse_url((string)$this->options->siteUrl, PHP_URL_HOST));
-foreach ([$logoRaw, $bgUrl, $faviconRaw] as $imageUrlRaw) {
-    $imageScheme = strtolower((string)parse_url($imageUrlRaw, PHP_URL_SCHEME));
-    $imageHost = strtolower((string)parse_url($imageUrlRaw, PHP_URL_HOST));
-    if ($imageHost === '' || !in_array($imageScheme, ['http', 'https'], true) || $imageHost === $siteHost) {
-        continue;
-    }
-    $imagePreconnects[$imageScheme . '://' . $imageHost] = true;
-}
-$imagePreconnects = array_keys($imagePreconnects);
-
 // 联系方式：优先 JSON，空时回退旧字段
 $contacts = [];
 $contactTypes = yingContactTypes();
@@ -123,12 +95,9 @@ if ($this->options->yiyanSource === 'api') {
     <meta name="renderer" content="webkit">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" href="<?php echo $faviconUrl; ?>">
-    <?php foreach ($preconnects as $preconnectHost): ?>
-    <link rel="preconnect" href="<?php echo htmlspecialchars($preconnectHost, ENT_QUOTES, 'UTF-8'); ?>" crossorigin>
-    <?php endforeach; ?>
-    <?php foreach ($imagePreconnects as $imagePreconnectHost): ?>
-    <link rel="preconnect" href="<?php echo htmlspecialchars($imagePreconnectHost, ENT_QUOTES, 'UTF-8'); ?>">
-    <?php endforeach; ?>
+    <?php if ($chrome['fontPreload'] !== null): ?>
+    <link rel="preload" href="<?php echo htmlspecialchars($chrome['fontPreload']['url'], ENT_QUOTES, 'UTF-8'); ?>" as="font"<?php if ($chrome['fontPreload']['type'] !== null): ?> type="<?php echo htmlspecialchars($chrome['fontPreload']['type'], ENT_QUOTES, 'UTF-8'); ?>"<?php endif; ?> crossorigin>
+    <?php endif; ?>
     <title><?php
         $titlePrefix = '';
         $titleArchive = $this->getArchiveTitle();
