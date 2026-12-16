@@ -1,4 +1,4 @@
-/* 正文/一言字体：默认 HarmonyOS Sans SC Medium，可在后台替换（@font-face 由 header.php 注入） */
+/* 正文/一言字体：默认使用后台字体设置（@font-face 由 header.php 注入） */
 
 /* ========== 主题色板：白天 / 夜间 ========== */
 
@@ -132,7 +132,7 @@ html {
 }
 
 body {
-    font-family: var(--reading-font, 'YingK Sans', 'HarmonyOS Sans SC Medium', 'HarmonyOS Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
+    font-family: var(--reading-font, 'YingK Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
     color: var(--text);
     line-height: 1.6;
     font-size: 16px;

@@ -326,7 +326,11 @@ function yingFontSource($options = null): string
 {
     $options = $options ?: \Widget\Options::alloc();
     $source = trim((string)$options->fontSource);
-    if (in_array($source, ['cdn', 'local', 'none', 'harmony', 'custom'], true)) {
+    // 旧版鸿蒙来源退役后，兼容映射到新的默认 ZQL CDN 字体。
+    if ($source === 'harmony') {
+        return 'cdn';
+    }
+    if (in_array($source, ['cdn', 'local', 'none', 'custom'], true)) {
         return $source;
     }
 
@@ -338,15 +342,7 @@ function yingFontSource($options = null): string
     if (yingUrlIsSafe((string)$options->fontUrl)) {
         return 'custom';
     }
-    return 'harmony';
-}
-
-function yingHarmonyFontUrls(): array
-{
-    return [
-        'https://cdn.jsdelivr.net/gh/yiktt/YingK@main/assets/fonts/harmonyos-sans-sc-medium.woff',
-        'https://fastly.jsdelivr.net/gh/yiktt/YingK@main/assets/fonts/harmonyos-sans-sc-medium.woff',
-    ];
+    return 'cdn';
 }
 
 function yingFontUrls($options = null): array
@@ -354,12 +350,9 @@ function yingFontUrls($options = null): array
     $options = $options ?: \Widget\Options::alloc();
     $source = yingFontSource($options);
 
-    // CDN 字体的 @font-face（分片 + unicode-range）在 css/zql-fonts.css 中静态维护
+    // CDN 字体的 @font-face 在 css/zql-fonts.css 中静态维护
     if ($source === 'cdn') {
         return [];
-    }
-    if ($source === 'harmony') {
-        return yingHarmonyFontUrls();
     }
     if ($source === 'custom') {
         $url = trim((string)$options->fontUrl);
@@ -376,7 +369,7 @@ function yingFontUrls($options = null): array
 function yingFontStack(bool $hasWebFont): string
 {
     if ($hasWebFont) {
-        return "'YingK Sans', 'HarmonyOS Sans SC Medium', 'HarmonyOS Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif";
+        return "'YingK Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif";
     }
     return "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Helvetica Neue', Arial, sans-serif";
 }
@@ -408,7 +401,7 @@ function yingThemeChrome($options = null): array
 
     $fontSource = yingFontSource($options);
     $fontUrls = $fontSource === 'cdn' ? [] : yingFontUrls($options);
-    // CDN 字体的 @font-face 在 css/zql-fonts.css（分片 + unicode-range），此处仍算作有网络字体
+    // CDN 字体的 @font-face 在 css/zql-fonts.css 中静态维护，此处仍算作有网络字体
     $hasWebFont = ($fontSource === 'cdn') || !empty($fontUrls);
     $fontSrc = implode(', ', array_map(function ($url) {
         return "url('" . yingCssUrl($url) . "')";
@@ -968,7 +961,6 @@ function yingFontSourceOptions(): array
         'cdn' => [_t('ZQL CDN'), _t('默认')],
         'local' => [_t('本地字体'), _t('上传')],
         'none' => [_t('系统字体'), _t('不加载文件')],
-        'harmony' => [_t('鸿蒙 CDN'), _t('备用')],
         'custom' => [_t('自定义链接'), _t('URL')],
     ];
 }
@@ -980,9 +972,6 @@ function yingFontStatusText(string $source, array $library, string $selected, st
     }
     if ($source === 'cdn') {
         return _t('当前使用：ZQL CDN（jsDelivr）');
-    }
-    if ($source === 'harmony') {
-        return _t('当前使用：鸿蒙 CDN（jsDelivr）');
     }
     if ($source === 'custom') {
         return yingUrlIsSafe($url)
