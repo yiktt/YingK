@@ -22,7 +22,7 @@ $siteTitle = (string)$this->options->title;
 
 // 字体 CDN 预连接
 $preconnects = [];
-if ($fontSource === 'cdn' || $fontSource === 'harmony') {
+if ($fontSource === 'cdn') {
     $preconnects[] = 'https://cdn.jsdelivr.net';
     $preconnects[] = 'https://fastly.jsdelivr.net';
 } elseif ($fontSource === 'custom') {
