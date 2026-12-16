@@ -403,6 +403,32 @@ function yingThemeChrome($options = null): array
     $fontUrls = $fontSource === 'cdn' ? [] : yingFontUrls($options);
     // CDN 字体的 @font-face 在 css/zql-fonts.css 中静态维护，此处仍算作有网络字体
     $hasWebFont = ($fontSource === 'cdn') || !empty($fontUrls);
+    $fontPreload = null;
+    if ($fontSource === 'cdn') {
+        $fontPreload = [
+            'url' => 'https://cdn.jsdelivr.net/gh/yiktt/YingK@main/assets/fonts/zql-v2.woff2',
+            'type' => 'font/woff2',
+        ];
+    } elseif (!empty($fontUrls)) {
+        $fontType = null;
+        if ($fontSource === 'local') {
+            $library = yingFontLibraryFromOptions($options);
+            $selected = yingFontSelectedFromList($library, trim((string)$options->fontLocal));
+            foreach ($library as $item) {
+                if (($item['file'] ?? '') !== $selected) {
+                    continue;
+                }
+                $fontType = [
+                    'woff2' => 'font/woff2',
+                    'woff' => 'font/woff',
+                    'ttf' => 'font/ttf',
+                    'otf' => 'font/otf',
+                ][strtolower((string)($item['format'] ?? ''))] ?? null;
+                break;
+            }
+        }
+        $fontPreload = ['url' => $fontUrls[0], 'type' => $fontType];
+    }
     $fontSrc = implode(', ', array_map(function ($url) {
         return "url('" . yingCssUrl($url) . "')";
     }, $fontUrls));
@@ -417,7 +443,7 @@ function yingThemeChrome($options = null): array
 
     $cardAlpha = yingCardAlphaValue((string)$options->cardAlpha);
 
-    return compact('fontSource', 'fontUrls', 'hasWebFont', 'fontSrc', 'readingFont', 'hasCustomBg', 'bgRaw', 'bgCss', 'cardAlpha');
+    return compact('fontSource', 'fontUrls', 'fontPreload', 'hasWebFont', 'fontSrc', 'readingFont', 'hasCustomBg', 'bgRaw', 'bgCss', 'cardAlpha');
 }
 
 function yingNewPostDays(int $created): int

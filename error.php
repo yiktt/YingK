@@ -72,6 +72,9 @@ if (!headers_sent()) {
     <?php if ($errFaviconRaw !== ''): ?>
     <link rel="icon" href="<?php echo htmlspecialchars($errFaviconRaw, ENT_QUOTES, 'UTF-8'); ?>">
     <?php endif; ?>
+    <?php if ($chrome !== null && $chrome['fontPreload'] !== null): ?>
+    <link rel="preload" href="<?php echo htmlspecialchars($chrome['fontPreload']['url'], ENT_QUOTES, 'UTF-8'); ?>" as="font"<?php if ($chrome['fontPreload']['type'] !== null): ?> type="<?php echo htmlspecialchars($chrome['fontPreload']['type'], ENT_QUOTES, 'UTF-8'); ?>"<?php endif; ?> crossorigin>
+    <?php endif; ?>
     <title><?php echo htmlspecialchars($errCode . ' - ' . $errSiteTitle, ENT_QUOTES, 'UTF-8'); ?></title>
     <?php if ($errThemeUrl !== ''): ?>
     <link rel="stylesheet" href="<?php echo htmlspecialchars($errThemeUrl, ENT_QUOTES, 'UTF-8'); ?>/css/normalize.min.css">
