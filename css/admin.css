@@ -18,6 +18,11 @@
     --ying-ui: "Avenir Next", "Segoe UI", "Helvetica Neue", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
     --ying-display: "Songti SC", "Noto Serif CJK SC", SimSun, serif;
     --ying-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+    padding-bottom: 8px;
+    color: var(--ying-ink);
+    font-family: var(--ying-ui);
+    font-size: 13px;
+    line-height: 1.6;
 }
 
 .ying-settings-col {
@@ -36,14 +41,6 @@
 
 .ying-settings-page {
     padding-bottom: 48px;
-}
-
-.ying-settings {
-    padding-bottom: 8px;
-    color: var(--ying-ink);
-    font-family: var(--ying-ui);
-    font-size: 13px;
-    line-height: 1.6;
 }
 
 .ying-settings *,

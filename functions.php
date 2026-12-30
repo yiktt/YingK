@@ -550,6 +550,7 @@ function yingStickyPosts(): array
             'year' => date('Y', $created + $offset),
             'month' => date('m', $created + $offset),
             'day' => date('d', $created + $offset),
+            'directory' => '',
         ];
         $posts[] = [
             'cid' => $cid,
@@ -658,14 +659,14 @@ function yingSiteStats(bool $needWords = true): array
     $words = 0;
     $earliest = null;
     $batchSize = 200;
-    for ($offset = 0; ; $offset += $batchSize) {
+    for ($batchOffset = 0; ; $batchOffset += $batchSize) {
         $rows = $db->fetchAll($db->select('created', 'text')->from('table.contents')
             ->where('status = ?', 'publish')
             ->where('created < ?', (int)$options->time)
             ->where('type = ?', 'post')
             ->order('cid', \Typecho\Db::SORT_ASC)
             ->limit($batchSize)
-            ->offset($offset));
+            ->offset($batchOffset));
         if (!$rows) {
             break;
         }
@@ -2619,7 +2620,7 @@ function themeConfig($form)
         _t('关于页统计'),
         _t('勾选要在关于页展示的统计项，可任选 1–3 项；全部不勾选则不显示。运行时长依赖上方「建站日期」。')
     );
-    $form->addInput($aboutStats);
+    $form->addInput($aboutStats->multiMode());
 
     $aboutStatsPos = new \Typecho\Widget\Helper\Form\Element\Radio(
         'aboutStatsPos',

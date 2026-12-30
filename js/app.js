@@ -11,10 +11,216 @@ if ('scrollRestoration' in history) {
 document.addEventListener('DOMContentLoaded', function () {
     var root = document.documentElement;
 
+    // 滚动位置存储：滚动期间不再调用 history.replaceState()。
+    // 移动端浏览器会把频繁的 history 状态更新当成页面加载，地址栏闪「加载中」；
+    // 改为按历史条目键写入会话存储——AJAX 换页时随 pushState 生成条目键，
+    // 首屏条目（state 为空）回退用完整 URL 作键。
+    var SCROLL_KEY_PREFIX = 'ying-scroll:';
+    var SCROLL_INDEX_KEY = 'ying-scroll-index';
+    var SCROLL_MAX_ENTRIES = 100;
+    var scrollMemory = {};
+    var scrollIndex = null;
+
+    // 会话存储不可用时依次降级到本地存储和内存，避免直接丢失恢复能力。
+    function scrollStorageGet(key) {
+        if (Object.prototype.hasOwnProperty.call(scrollMemory, key)) {
+            return scrollMemory[key];
+        }
+        try {
+            var value = sessionStorage.getItem(key);
+            if (value !== null) {
+                return value;
+            }
+        } catch (e) {}
+        try {
+            var stored = localStorage.getItem(key);
+            if (stored !== null) {
+                return stored;
+            }
+        } catch (e) {}
+        return null;
+    }
+
+    function scrollStorageSet(key, value) {
+        scrollMemory[key] = value;
+        try {
+            sessionStorage.setItem(key, value);
+            return;
+        } catch (e) {}
+        try {
+            localStorage.setItem(key, value);
+        } catch (e) {}
+    }
+
+    function scrollStorageRemove(key) {
+        delete scrollMemory[key];
+        try {
+            sessionStorage.removeItem(key);
+        } catch (e) {}
+        try {
+            localStorage.removeItem(key);
+        } catch (e) {}
+    }
+
+    function readScrollIndex() {
+        var raw = scrollStorageGet(SCROLL_INDEX_KEY);
+        if (raw === null) {
+            return [];
+        }
+        try {
+            var parsed = JSON.parse(raw);
+            if (Object.prototype.toString.call(parsed) === '[object Array]') {
+                return parsed;
+            }
+        } catch (e) {}
+        return [];
+    }
+
+    function collectStoredScrollKeys() {
+        var keys = [];
+        function collect(storage) {
+            try {
+                for (var i = 0; i < storage.length; i++) {
+                    var name = storage.key(i);
+                    if (name && name.indexOf(SCROLL_KEY_PREFIX) === 0) {
+                        keys.push(name.slice(SCROLL_KEY_PREFIX.length));
+                    }
+                }
+            } catch (e) {}
+        }
+        try {
+            collect(sessionStorage);
+        } catch (e) {}
+        try {
+            collect(localStorage);
+        } catch (e) {}
+        for (var key in scrollMemory) {
+            if (Object.prototype.hasOwnProperty.call(scrollMemory, key)
+                && key.indexOf(SCROLL_KEY_PREFIX) === 0) {
+                keys.push(key.slice(SCROLL_KEY_PREFIX.length));
+            }
+        }
+        return keys;
+    }
+
+    // 初始化时把索引外的遗留键一并纳管，并按最近使用上限清理。
+    function initScrollIndex() {
+        scrollIndex = readScrollIndex();
+        var known = {};
+        var valid = [];
+        var i;
+        for (i = 0; i < scrollIndex.length; i++) {
+            var key = scrollIndex[i];
+            if (typeof key === 'string' && key !== '' && !known[key]) {
+                known[key] = true;
+                valid.push(key);
+            }
+        }
+        var stored = collectStoredScrollKeys();
+        var extras = [];
+        for (i = 0; i < stored.length; i++) {
+            var extra = stored[i];
+            if (extra !== '' && !known[extra]) {
+                known[extra] = true;
+                extras.push(extra);
+            }
+        }
+        scrollIndex = extras.concat(valid);
+        while (scrollIndex.length > SCROLL_MAX_ENTRIES) {
+            scrollStorageRemove(SCROLL_KEY_PREFIX + scrollIndex.shift());
+        }
+        scrollStorageSet(SCROLL_INDEX_KEY, JSON.stringify(scrollIndex));
+    }
+
+    // 仅保留最近使用的若干条目，避免长会话中旧键无限累积。
+    function rememberScrollEntry(entryKey) {
+        if (scrollIndex === null) {
+            initScrollIndex();
+        }
+        if (scrollIndex.length && scrollIndex[scrollIndex.length - 1] === entryKey) {
+            return;
+        }
+        var next = [];
+        for (var i = 0; i < scrollIndex.length; i++) {
+            if (scrollIndex[i] !== entryKey) {
+                next.push(scrollIndex[i]);
+            }
+        }
+        next.push(entryKey);
+        while (next.length > SCROLL_MAX_ENTRIES) {
+            scrollStorageRemove(SCROLL_KEY_PREFIX + next.shift());
+        }
+        scrollIndex = next;
+        scrollStorageSet(SCROLL_INDEX_KEY, JSON.stringify(next));
+    }
+
+    function currentEntryKey() {
+        try {
+            var state = history.state;
+            if (state && typeof state.yingScrollKey === 'string') {
+                return state.yingScrollKey;
+            }
+        } catch (e) {}
+        return 'url:' + location.href;
+    }
+
+    function getScrollState() {
+        var raw = scrollStorageGet(SCROLL_KEY_PREFIX + currentEntryKey());
+        if (raw !== null) {
+            var value = parseFloat(raw);
+            if (!isNaN(value) && isFinite(value)) {
+                return value;
+            }
+        }
+        return 0;
+    }
+
+    function saveScrollState() {
+        var entryKey = currentEntryKey();
+        if (scrollIndex === null) {
+            initScrollIndex();
+        }
+        scrollStorageSet(SCROLL_KEY_PREFIX + entryKey,
+            String(window.scrollY || window.pageYOffset || 0));
+        rememberScrollEntry(entryKey);
+    }
+
+    // 首屏仅在刷新 / 后退进入时恢复；新开页面不复用同一 URL 的旧位置
+    function getInitialScrollState() {
+        try {
+            var state = history.state;
+            if (state && typeof state.yingScrollKey === 'string') {
+                return getScrollState();
+            }
+        } catch (e) {}
+        var navType = '';
+        try {
+            if (typeof performance !== 'undefined' && performance.getEntriesByType) {
+                var navEntry = performance.getEntriesByType('navigation')[0];
+                if (navEntry && navEntry.type) {
+                    navType = navEntry.type;
+                }
+            }
+        } catch (e) {}
+        try {
+            if (!navType && typeof performance !== 'undefined' && performance.navigation) {
+                if (performance.navigation.type === 1) {
+                    navType = 'reload';
+                } else if (performance.navigation.type === 2) {
+                    navType = 'back_forward';
+                }
+            }
+        } catch (e) {}
+        if (navType !== 'reload' && navType !== 'back_forward') {
+            return 0;
+        }
+        return getScrollState();
+    }
+
     // 整页加载（刷新/直达）时恢复上次阅读位置：原生恢复已在顶部关闭，
-    // 这里读回历史条目中保存的偏移；带锚点的 URL 交给浏览器原生跳转。
+    // 这里读回当前历史条目保存的偏移；带锚点的 URL 交给浏览器原生跳转。
     if (!location.hash) {
-        var initialScroll = getScrollState();
+        var initialScroll = getInitialScrollState();
         if (initialScroll > 0) {
             var restoreScroll = function () {
                 window.scrollTo(0, initialScroll);
@@ -594,24 +800,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    function saveScrollState() {
-        try {
-            var state = history.state || {};
-            state.yingScroll = window.scrollY || window.pageYOffset || 0;
-            history.replaceState(state, '', location.href);
-        } catch (e) {}
-    }
-
-    function getScrollState() {
-        try {
-            var state = history.state;
-            return state && typeof state.yingScroll === 'number' ? state.yingScroll : 0;
-        } catch (e) {
-            return 0;
-        }
-    }
-
-    // 滚动位置写回当前历史条目（节流），前进/后退时据此恢复到原位
+    // 滚动位置写入当前历史条目的会话存储（节流），前进/后退/刷新时据此恢复
     var lastSavedScroll = -1;
     var scrollSaveTimer = 0;
     window.addEventListener('scroll', function () {
@@ -630,6 +819,12 @@ document.addEventListener('DOMContentLoaded', function () {
             lastSavedScroll = y;
             saveScrollState();
         }, 300);
+    }, {passive: true});
+    // 整页跳转/刷新前立即落盘，避免最后一次节流窗口内的位置丢失
+    window.addEventListener('pagehide', function () {
+        if (!navLock) {
+            saveScrollState();
+        }
     }, {passive: true});
 
     function focusHeading() {
@@ -814,7 +1009,10 @@ document.addEventListener('DOMContentLoaded', function () {
                 swapPage(doc, finalHref);
                 lastUrl = finalHref;
                 if (push) {
-                    history.pushState({yingScroll: 0}, '', finalHref);
+                    history.pushState({
+                        yingScrollKey: 'e:' + Date.now() + '-' + Math.random().toString(36).slice(2)
+                    }, '', finalHref);
+                    lastSavedScroll = -1;
                     try {
                         sessionStorage.setItem('yingBackable', '1');
                     } catch (e) {}

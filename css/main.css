@@ -91,8 +91,7 @@ table th,
 table td,
 .post-tags .tags a,
 .footer,
-.float-btn,
-.search-panel input {
+.float-btn {
     transition: background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
 }
 
@@ -571,13 +570,9 @@ ul {
 .header h2 {
     margin: 0;
     padding: 0;
-    font-size: 1.6rem;
-    margin-bottom: 10px;
-}
-
-.header h2 {
     font-size: .9rem;
     line-height: 2rem;
+    margin-bottom: 10px;
 }
 
 .header > nav {
@@ -687,16 +682,12 @@ ul {
     background-repeat: no-repeat;
     background-position: 0 100%;
     background-size: 0 1px;
+    text-decoration: none;
     transition: background-size .35s ease;
 }
 
 .recent-posts .posts .post .post-title-link a:hover {
     background-size: 100% 1px;
-}
-
-/* 列表标题不再叠加文字下划线，悬停反馈统一交给朱砂细线 */
-.recent-posts .posts .post .post-title-link a,
-.recent-posts .posts .post .post-title-link a:hover {
     text-decoration: none;
 }
 
@@ -711,14 +702,12 @@ ul {
     font-size: 0.725rem;
     color: var(--time);
     margin-bottom: 2px;
-}
-
-/* 新文章标记（3 个自然日内）：朱砂小印 / 相对时间 + 圆点（后台可选） */
-.recent-posts .posts .post .time {
     display: flex;
     align-items: center;
     gap: 6px;
 }
+
+/* 新文章标记（3 个自然日内）：朱砂小印 / 相对时间 + 圆点（后台可选） */
 
 .new-mark {
     display: inline-flex;
@@ -1079,6 +1068,7 @@ a.top-menu-btn:hover {
     font: inherit;
     font-size: 16px;
     outline: none;
+    transition: background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
 }
 
 .search-panel input::placeholder {
@@ -1652,6 +1642,58 @@ body.has-custom-bg .main {
     padding: 8px 0 4px;
 }
 
+/* 锁定独立页面：核心输出的 .protected 表单，视觉与文章锁定页保持一致 */
+.post-content .protected {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    max-width: 360px;
+    margin: 0 auto;
+    text-align: center;
+}
+
+.post-content .protected p {
+    margin: 0;
+}
+
+.post-content .protected .word {
+    font-size: 14px;
+    color: var(--faint);
+}
+
+.post-content .protected input[type="password"] {
+    width: 100%;
+    border: 0;
+    border-bottom: 1px solid var(--border-strong);
+    border-radius: 0;
+    background: transparent;
+    padding: 6px 2px;
+    font: inherit;
+    font-size: 15px;
+    color: var(--text);
+    outline: none;
+    text-align: center;
+}
+
+.post-content .protected input[type="password"]:focus {
+    border-bottom-color: var(--new-accent);
+}
+
+.post-content .protected input[type="submit"] {
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 14px;
+    color: var(--text);
+    padding: 6px 2px;
+    cursor: pointer;
+}
+
+.post-content .protected input[type="submit"]:hover {
+    color: var(--link-muted);
+}
+
 .post-lock {
     width: 100%;
     max-width: 360px;
@@ -2109,7 +2151,7 @@ body.has-custom-bg .main {
 }
 
 .about-dossier .about-dossier-section-title {
-    margin: 0 0 11px;
+    margin: 0;
     padding: 0;
     color: var(--text);
     font-size: .92rem;
@@ -2348,10 +2390,6 @@ body.has-custom-bg .main {
     align-items: baseline;
     justify-content: space-between;
     gap: 12px;
-}
-
-.about-dossier .about-dossier-section-title {
-    margin-bottom: 0;
 }
 
 .about-dossier-section-note {

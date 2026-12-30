@@ -78,7 +78,8 @@ $this->need('header.php');
                 $relDate = sprintf(_t('%d 天前'), $days);
             }
             $postTitle = (string)$this->title;
-            if ($this->hidden && $isStickyHome) {
+            if ($this->hidden) {
+                // 列表统一显示真实标题并标注「密」，避免分页后标题变成占位文案
                 $postTitle = (string)($currentPost['title'] ?? $postTitle);
             }
             ?>

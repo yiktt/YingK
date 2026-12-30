@@ -1,6 +1,5 @@
 <?php if (!defined('__TYPECHO_ROOT_DIR__')) exit;
 $chrome = yingThemeChrome($this->options);
-$bgUrl = $chrome['bgRaw'];
 $hasCustomBg = $chrome['hasCustomBg'];
 $bgCss = $chrome['bgCss'];
 $fontSource = $chrome['fontSource'];
