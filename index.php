@@ -5,6 +5,7 @@
  * @package YingK
  * @author yiktt
  * @link https://github.com/yiktt/YingK
+ * @version 261230.01
  */
 
 if (!defined('__TYPECHO_ROOT_DIR__')) exit;
