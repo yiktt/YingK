@@ -1,8 +1,4 @@
 <?php if (!defined('__TYPECHO_ROOT_DIR__')) exit;
-// 设有口令的页面（含已解锁）内容依赖 Cookie，禁止共享缓存。
-if ((string)$this->password !== '') {
-    yingPrivateCacheHeaders();
-}
 $this->need('header.php');
 if ($this->hidden) {
     echo yingLockedPageHtml($this);
@@ -16,7 +12,7 @@ if ($isAboutPage) {
 } else {
     ?>
 <header class="page-header">
-    <h1 class="page-title" itemprop="name headline"><?php echo htmlspecialchars((string)$this->title, ENT_QUOTES, 'UTF-8'); ?></h1>
+    <h1 class="page-title" itemprop="name headline"><?php echo yingTitleHtml((string)$this->title); ?></h1>
     <span class="page-rule" aria-hidden="true"></span>
 </header>
 <div class="post-content" itemprop="articleBody">

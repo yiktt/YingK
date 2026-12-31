@@ -54,7 +54,7 @@ $this->need('header.php');
                                 <?php echo htmlspecialchars($stickyPost['date'], ENT_QUOTES, 'UTF-8'); ?>
                                 <?php if ($stickyIndex === 0): ?><span class="sticky-mark" title="<?php _e('置顶'); ?>"><?php _e('置顶'); ?></span><?php endif; ?>
                             </div>
-                            <h2 class="post-title-link"><a href="<?php echo htmlspecialchars($stickyPost['permalink'], ENT_QUOTES, 'UTF-8'); ?>"><?php echo htmlspecialchars($stickyPost['title'], ENT_QUOTES, 'UTF-8'); ?></a></h2>
+                            <h2 class="post-title-link"><a href="<?php echo htmlspecialchars($stickyPost['permalink'], ENT_QUOTES, 'UTF-8'); ?>"><?php echo yingTitleHtml($stickyPost['title']); ?></a></h2>
                         </div>
                     </div>
                 <?php endforeach; ?>
@@ -90,7 +90,7 @@ $this->need('header.php');
                         <?php if ($showRelative): ?><span class="time-new" title="<?php echo $absDate; ?>"><span class="time-dot" aria-hidden="true"></span><?php echo htmlspecialchars($relDate, ENT_QUOTES); ?></span><?php else: ?><?php $this->date('Y年m月d日'); ?><?php endif; ?>
                         <?php if ($showStamp): ?><span class="new-mark" title="<?php _e('3 天内发布'); ?>"><?php _e('新'); ?></span><?php endif; ?>
                     </div>
-                    <h2 class="post-title-link"><a href="<?php $this->permalink(); ?>"><?php echo htmlspecialchars($postTitle, ENT_QUOTES, 'UTF-8'); ?></a><?php if ($this->hidden): ?><span class="post-lock-badge" title="<?php _e('需密码访问'); ?>" aria-label="<?php _e('需密码访问'); ?>"><?php _e('密'); ?></span><?php endif; ?></h2>
+                    <h2 class="post-title-link"><a href="<?php $this->permalink(); ?>"><?php echo yingTitleHtml($postTitle); ?></a><?php if ($this->hidden): ?><span class="post-lock-badge" title="<?php _e('需密码访问'); ?>" aria-label="<?php _e('需密码访问'); ?>"><?php _e('密'); ?></span><?php endif; ?></h2>
                 </div>
             </div>
         <?php endwhile; ?>

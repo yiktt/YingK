@@ -86,6 +86,13 @@ if ($this->options->yiyanSource === 'api') {
 } else {
     $yiyanHtml = '<h2><span>' . htmlspecialchars((string)$this->options->yiyan, ENT_QUOTES) . '</span></h2>';
 }
+// 单篇标题在核心已转义，先解码一次供 title 与 feed 标题统一转义，避免 & < > 变成实体字面量
+$titleArchiveRaw = $this->getArchiveTitle();
+$titleArchiveText = !empty($titleArchiveRaw)
+    ? ($this->is('single')
+        ? htmlspecialchars_decode((string)$titleArchiveRaw, ENT_QUOTES | ENT_HTML5)
+        : (string)$titleArchiveRaw)
+    : '';
 ?>
 <!DOCTYPE html>
 <html lang="zh-CN">
@@ -99,8 +106,7 @@ if ($this->options->yiyanSource === 'api') {
     <?php endif; ?>
     <title><?php
         $titlePrefix = '';
-        $titleArchive = $this->getArchiveTitle();
-        if (!empty($titleArchive)) {
+        if ($titleArchiveText !== '') {
             $titleDefines = [
                 'category' => _t('分类 %s 下的文章'),
                 'search'   => _t('包含关键字 %s 的文章'),
@@ -109,7 +115,7 @@ if ($this->options->yiyanSource === 'api') {
                 'date'     => _t('归档：%s')
             ];
             $titleDefine = isset($titleDefines[$this->getArchiveType()]) ? $titleDefines[$this->getArchiveType()] : '%s';
-            $titlePrefix = sprintf($titleDefine, $titleArchive) . ' - ';
+            $titlePrefix = sprintf($titleDefine, $titleArchiveText) . ' - ';
         }
         echo htmlspecialchars($titlePrefix . $siteTitle, ENT_QUOTES, 'UTF-8');
     ?></title>
@@ -151,7 +157,8 @@ if ($this->options->yiyanSource === 'api') {
         header('X-Frame-Options: SAMEORIGIN');
         header('Referrer-Policy: strict-origin-when-cross-origin');
     }
-    if ($this->hidden) {
+    // 设有口令的文章/页面（含已解锁）内容依赖 Cookie，禁止共享缓存；普通内容保持可缓存。
+    if ((string)$this->password !== '' || $this->hidden) {
         yingPrivateCacheHeaders();
     }
     $headerRule = 'generator=&wlw=&rss2=&rss1=&atom=';
@@ -163,7 +170,7 @@ if ($this->options->yiyanSource === 'api') {
     $this->header($headerRule);
     ?>
     <?php
-    $feedTitle = (!empty($titleArchive) ? $titleArchive . ' » ' : '') . $siteTitle;
+    $feedTitle = ($titleArchiveText !== '' ? $titleArchiveText . ' » ' : '') . $siteTitle;
     ?>
     <link rel="alternate" type="application/rss+xml" title="<?php echo htmlspecialchars($feedTitle . ' » RSS 2.0', ENT_QUOTES, 'UTF-8'); ?>" href="<?php echo htmlspecialchars($this->getArchiveFeedUrl(), ENT_QUOTES, 'UTF-8'); ?>">
     <link rel="alternate" type="application/rdf+xml" title="<?php echo htmlspecialchars($feedTitle . ' » RSS 1.0', ENT_QUOTES, 'UTF-8'); ?>" href="<?php echo htmlspecialchars($this->getArchiveFeedRssUrl(), ENT_QUOTES, 'UTF-8'); ?>">

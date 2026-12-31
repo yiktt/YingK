@@ -36,17 +36,12 @@ if ($isLockedPost && $isLockSubmit) {
     $lockError = true;
 }
 
-// 设有口令的文章（含已解锁）内容依赖 Cookie，禁止共享缓存；普通文章保持可缓存。
-if ((string)$this->password !== '') {
-    yingPrivateCacheHeaders();
-}
-
 $this->need('header.php');
 ?>
 
 <?php if (!$isLockedPost): ?>
 <h1 class="post-title" itemprop="name headline">
-    <?php echo htmlspecialchars((string)$this->title, ENT_QUOTES, 'UTF-8'); ?>
+    <?php echo yingTitleHtml((string)$this->title); ?>
 </h1>
 <div class="meta">
     <span><time datetime="<?php $this->date('c'); ?>"><?php $this->date('Y年m月d日'); ?></time></span>

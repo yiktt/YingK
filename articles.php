@@ -89,7 +89,7 @@ foreach ($groups as $group) {
 ?>
 
 <div class="archive-head">
-    <h1 class="post-title" itemprop="name headline"><?php echo htmlspecialchars((string)$this->title, ENT_QUOTES, 'UTF-8'); ?></h1>
+    <h1 class="post-title" itemprop="name headline"><?php echo yingTitleHtml((string)$this->title); ?></h1>
     <?php if ($total > 0): ?><span class="archive-total"><?php echo sprintf(_t('共 %d 篇'), $total); ?></span><?php endif; ?>
 </div>
 <div class="post-content archive-body" itemprop="articleBody">
@@ -107,7 +107,7 @@ foreach ($groups as $group) {
             <ul class="archive-list">
                 <?php foreach ($group['posts'] as $post): ?>
                 <li class="archive-entry">
-                    <a class="archive-link" href="<?php echo htmlspecialchars($post['permalink'], ENT_QUOTES); ?>"><?php echo htmlspecialchars($post['title']); ?><?php if ($post['locked']): ?><span class="post-lock-badge" title="<?php _e('需密码访问'); ?>" aria-label="<?php _e('需密码访问'); ?>"><?php _e('密'); ?></span><?php endif; ?></a>
+                    <a class="archive-link" href="<?php echo htmlspecialchars($post['permalink'], ENT_QUOTES); ?>"><?php echo yingTitleHtml($post['title']); ?><?php if ($post['locked']): ?><span class="post-lock-badge" title="<?php _e('需密码访问'); ?>" aria-label="<?php _e('需密码访问'); ?>"><?php _e('密'); ?></span><?php endif; ?></a>
                     <span class="archive-day"><?php echo htmlspecialchars($post['day']); ?></span>
                 </li>
                 <?php endforeach; ?>

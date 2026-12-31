@@ -206,6 +206,16 @@ function yingAdminFlash(string $message): void
 }
 
 /**
+ * 标题输出转义：Typecho 入库时已对标题执行 htmlspecialchars，
+ * 输出前先解码再转义一次，避免含 & < > " ' 的标题被二次转义为实体字面量。
+ * 未转义字符串（如站点标题）经同样处理后仍为安全的一次转义结果。
+ */
+function yingTitleHtml(string $title): string
+{
+    return htmlspecialchars(htmlspecialchars_decode($title, ENT_QUOTES | ENT_HTML5), ENT_QUOTES, 'UTF-8');
+}
+
+/**
  * 字体地址白名单：http(s) 或站内根路径
  */
 function yingUrlIsSafe(string $url): bool
@@ -215,7 +225,7 @@ function yingUrlIsSafe(string $url): bool
         return false;
     }
     return preg_match('#^https?://[^\s<>"\']+$#i', $url) === 1
-        || preg_match('#^/[^\s<>"\']*$#', $url) === 1;
+        || preg_match('#^/(?!/)[^\s<>"\']*$#', $url) === 1;
 }
 
 function yingFontDisplayName(string $name): string
@@ -438,12 +448,11 @@ function yingThemeChrome($options = null): array
     $defaultBg = $options->themeUrl . '/img/bg-default.jpg';
     // 与 logo/favicon 一致：渲染时仍做协议白名单，非法值回落到内置背景。
     $hasCustomBg = $bgValue !== '' && yingUrlIsSafe($bgValue);
-    $bgRaw = $hasCustomBg ? $bgValue : $defaultBg;
-    $bgCss = yingCssUrl($bgRaw);
+    $bgCss = yingCssUrl($hasCustomBg ? $bgValue : $defaultBg);
 
     $cardAlpha = yingCardAlphaValue((string)$options->cardAlpha);
 
-    return compact('fontSource', 'fontUrls', 'fontPreload', 'hasWebFont', 'fontSrc', 'readingFont', 'hasCustomBg', 'bgRaw', 'bgCss', 'cardAlpha');
+    return compact('fontSource', 'fontUrls', 'fontPreload', 'hasWebFont', 'fontSrc', 'readingFont', 'hasCustomBg', 'bgCss', 'cardAlpha');
 }
 
 function yingNewPostDays(int $created): int
@@ -977,11 +986,6 @@ function yingAboutStatsCardsHtml(string $slot): string
     return $html . '</div>';
 }
 
-function yingAboutStatsDisplayHtml(string $slot): string
-{
-    return yingAboutStatsCardsHtml($slot);
-}
-
 function yingFontSourceOptions(): array
 {
     return [
@@ -1504,7 +1508,7 @@ function yingAboutDossierHtml(): string
                 . $escape($item['date']) . '</time><span class="about-footprint-event">'
                 . $escape($item['label']) . '</span>';
             if ($item['title'] !== '') {
-                $html .= '<span class="about-footprint-title">' . $escape($item['title']) . '</span>';
+                $html .= '<span class="about-footprint-title">' . yingTitleHtml($item['title']) . '</span>';
             }
             $html .= '</li>';
         }
@@ -1540,7 +1544,7 @@ function yingAboutDossierHtml(): string
     if ($values['aboutOutro'] !== '') {
         $html .= '<div class="about-dossier-outro">' . yingAboutMarkdown($values['aboutOutro']) . '</div>';
     }
-    $html .= yingAboutStatsDisplayHtml('end');
+    $html .= yingAboutStatsCardsHtml('end');
     $html .= '</div><p class="about-end" aria-hidden="true">' . _t('完') . '</p>';
     return $html;
 }
@@ -1912,6 +1916,7 @@ HTML;
 function yingAboutSectionsEditorHtml(): string
 {
     return <<<'HTML'
+<div class="ying-about-sections-help">点击「+ 添加内容板块」新增一个「标题 + 正文」板块，正文支持 Markdown；板块按顺序显示在技术栈之后、结尾寄语之前，最多 20 个，单个标题最多 60 字、正文最多 2000 字。示例：标题「近况」，正文「最近在整理过去几年的笔记……」。</div>
 <div id="about-sections-editor"></div>
 <button type="button" id="about-section-add" class="btn btn-s">+ 添加内容板块</button>
 <script>
@@ -1974,7 +1979,7 @@ function yingAboutSectionsEditorHtml(): string
                     '<div class="about-section-field"><label>标题</label>' +
                     '<input type="text" class="about-section-title" maxlength="60" placeholder="例如：近况"></div>' +
                     '<div class="about-section-field"><label>正文</label>' +
-                    '<textarea class="about-section-body" rows="3" maxlength="2000" placeholder="每行一段，纯文本"></textarea></div>';
+                    '<textarea class="about-section-body" rows="3" maxlength="2000" placeholder="例如：&#10;最近在整理过去几年的笔记，也在慢慢补齐旧文章。"></textarea></div>';
                 var titleInput = block.querySelector('.about-section-title');
                 var bodyInput = block.querySelector('.about-section-body');
                 titleInput.value = typeof item.title === 'string' ? item.title : '';
@@ -2033,6 +2038,70 @@ function yingAboutSectionsEditorHtml(): string
 })();
 </script>
 HTML;
+}
+
+/**
+ * 后台「说明」页：关于页各字段填写示例与渲染效果。
+ */
+function yingAdminGuideHtml(string $themeUrl): string
+{
+    $base = rtrim($themeUrl, '/') . '/docs/images/';
+    $img = static function (string $name) use ($base): string {
+        return htmlspecialchars($base . $name, ENT_QUOTES, 'UTF-8');
+    };
+    $html = <<<'HTML'
+<p class="ying-guide-lead">后台「设置外观 → 关于页」的每个空白输入框都带有灰色示例提示（placeholder），仅作填写参考，不会自动写入或覆盖已保存的配置；留空时对应栏目在前台隐藏。可按以下示例改写：</p>
+<div class="ying-guide-table-wrap">
+<table class="ying-guide-table">
+<thead><tr><th>设置项</th><th>写什么</th><th>示例</th></tr></thead>
+<tbody>
+<tr><td>关于页导语</td><td>关于页最上方的导语，支持 Markdown</td><td>你好，我是站长。这里记录关于<strong>技术、阅读与生活</strong>的零散想法。</td></tr>
+<tr><td>关于页引言</td><td>导语下方的题记引用，纯文本</td><td>把复杂的事做简单，把简单的事做扎实。</td></tr>
+<tr><td>内容方向</td><td>每行一条「标题 ｜ 说明」</td><td>技术笔记｜服务器、博客与各种小工具</td></tr>
+<tr><td>关于主题</td><td>「关于这个主题」栏目正文，支持 Markdown</td><td>本站使用 <strong>YingK</strong> 主题：一个安静、克制的 Typecho 单栏博客主题。</td></tr>
+<tr><td>技术栈</td><td>每行一条「组件 ｜ 内容」，自动生成两列表格</td><td>Typecho｜轻量博客程序</td></tr>
+<tr><td>自定义内容板块</td><td>点「+ 添加内容板块」，填写标题与支持 Markdown 的正文</td><td>标题「近况」，正文「最近在整理过去几年的笔记……」</td></tr>
+<tr><td>结尾寄语</td><td>全部内容之后、统计与「完」之前的一段话，支持 Markdown</td><td>感谢你的阅读。愿我们都能在自己的节奏里，持续记录，保持好奇。</td></tr>
+<tr><td>建站日期</td><td>运行时长统计与站点足迹起点，格式 <code>YYYY-MM-DD</code></td><td><code>2024-05-01</code></td></tr>
+</tbody>
+</table>
+</div>
+<p class="ying-guide-note">三个小标题（内容方向标题、主题介绍标题、技术栈标题）留空时分别显示默认的「这里写什么」「关于这个主题」「技术栈」。</p>
+<h3 class="ying-guide-heading">后台填写示例</h3>
+<figure class="ying-guide-figure">
+<a href="__IMG_GUIDE_1__" target="_blank" rel="noopener"><img src="__IMG_GUIDE_1__" alt="后台关于页设置示例：导语、引言与内容方向" loading="lazy"></a>
+<figcaption>后台关于页设置示例（一）：关于页导语、关于页引言与内容方向。</figcaption>
+</figure>
+<figure class="ying-guide-figure">
+<a href="__IMG_GUIDE_2__" target="_blank" rel="noopener"><img src="__IMG_GUIDE_2__" alt="后台关于页设置示例：关于主题与技术栈" loading="lazy"></a>
+<figcaption>后台关于页设置示例（二）：关于主题与技术栈。</figcaption>
+</figure>
+<figure class="ying-guide-figure">
+<a href="__IMG_GUIDE_3__" target="_blank" rel="noopener"><img src="__IMG_GUIDE_3__" alt="后台关于页设置示例：自定义内容板块与结尾寄语" loading="lazy"></a>
+<figcaption>后台关于页设置示例（三）：自定义内容板块与结尾寄语。</figcaption>
+</figure>
+<figure class="ying-guide-figure">
+<a href="__IMG_GUIDE_4__" target="_blank" rel="noopener"><img src="__IMG_GUIDE_4__" alt="后台关于页设置示例：统计、足迹与热力图开关" loading="lazy"></a>
+<figcaption>后台关于页设置示例（四）：建站日期、关于页统计、对齐、站点足迹与文章活跃热力图。</figcaption>
+</figure>
+<h3 class="ying-guide-heading">前台渲染效果</h3>
+<figure class="ying-guide-figure">
+<a href="__IMG_EXAMPLE_1__" target="_blank" rel="noopener"><img src="__IMG_EXAMPLE_1__" alt="关于页渲染效果示例（上）" loading="lazy"></a>
+<figcaption>按上述示例填写后的关于页渲染效果（上）：统计卡、导语、引言、内容方向与关于主题。</figcaption>
+</figure>
+<figure class="ying-guide-figure">
+<a href="__IMG_EXAMPLE_2__" target="_blank" rel="noopener"><img src="__IMG_EXAMPLE_2__" alt="关于页渲染效果示例（下）" loading="lazy"></a>
+<figcaption>关于页渲染效果（下）：技术栈、自定义内容板块、站点足迹、文章活跃热力图与结尾寄语（示例数据仅用于演示）。</figcaption>
+</figure>
+HTML;
+    return strtr($html, [
+        '__IMG_GUIDE_1__' => $img('about-guide-1.webp'),
+        '__IMG_GUIDE_2__' => $img('about-guide-2.webp'),
+        '__IMG_GUIDE_3__' => $img('about-guide-3.webp'),
+        '__IMG_GUIDE_4__' => $img('about-guide-4.webp'),
+        '__IMG_EXAMPLE_1__' => $img('about-example-1.webp'),
+        '__IMG_EXAMPLE_2__' => $img('about-example-2.webp'),
+    ]);
 }
 
 function themeConfig($form)
@@ -2094,6 +2163,7 @@ function themeConfig($form)
         'source' => $currentSource,
         'customUrl' => $currentFontUrl,
         'uploadLimit' => yingFontUploadLimit(),
+        'logoFallback' => rtrim((string)$themeOptions->themeUrl, '/') . '/avatar.png',
         'library' => array_map(function ($font) {
             return [
                 'file' => $font['file'],
@@ -2124,6 +2194,17 @@ function themeConfig($form)
     $skin->setAttribute('style', 'display:none');
     $skin->input->setAttribute('style', 'display:none');
     $form->addInput($skin);
+
+    $adminGuide = new \Typecho\Widget\Helper\Form\Element\Text(
+        'yingAdminGuide',
+        null,
+        '1',
+        null,
+        yingAdminGuideHtml((string)$themeOptions->themeUrl)
+    );
+    $adminGuide->setAttribute('style', 'display:none');
+    $adminGuide->input->setAttribute('style', 'display:none');
+    $form->addInput($adminGuide);
 
     $logoUrl = new \Typecho\Widget\Helper\Form\Element\Text(
         'logoUrl',
@@ -2445,15 +2526,22 @@ function themeConfig($form)
     $aboutTitleRule = function ($value): bool {
         return mb_strlen(trim((string)$value), 'UTF-8') <= 60;
     };
+    $aboutPlaceholder = static function (string $text): string {
+        return str_replace("\n", '&#10;', htmlspecialchars($text, ENT_QUOTES, 'UTF-8'));
+    };
 
     $aboutIntro = new \Typecho\Widget\Helper\Form\Element\Textarea(
         'aboutIntro',
         null,
         null,
         _t('关于页导语'),
-        _t('支持 Markdown；留空不显示。填写任一关于页内容字段后，前台改用这里的结构化内容。')
+        _t('显示在关于页最上方，支持 Markdown（加粗、链接、列表等）；最多 2000 字，留空不显示。输入框中的灰色文字是填写示例。')
     );
     $aboutIntro->addRule($aboutTextRule, _t('关于页文本字段最多 2000 字。'));
+    $aboutIntro->input->setAttribute('placeholder', $aboutPlaceholder(
+        "你好，我是站长。这里记录关于**技术、阅读与生活**的零散想法。\n\n"
+        . "写博客不是为了给出标准答案，而是把读过、做过、想过的事，整理成未来还能翻到的笔记。"
+    ));
     $form->addInput($aboutIntro);
 
     $aboutQuote = new \Typecho\Widget\Helper\Form\Element\Text(
@@ -2461,9 +2549,10 @@ function themeConfig($form)
         null,
         null,
         _t('关于页引言'),
-        _t('显示为导语下方的引用，纯文本；留空不显示。')
+        _t('显示为导语下方的题记引用，纯文本、不解析 Markdown；建议一句话，最多 2000 字，留空不显示。')
     );
     $aboutQuote->addRule($aboutTextRule, _t('关于页文本字段最多 2000 字。'));
+    $aboutQuote->input->setAttribute('placeholder', $aboutPlaceholder('把复杂的事做简单，把简单的事做扎实。'));
     $form->addInput($aboutQuote);
 
     $aboutTopics = new \Typecho\Widget\Helper\Form\Element\Textarea(
@@ -2471,9 +2560,14 @@ function themeConfig($form)
         null,
         null,
         _t('内容方向'),
-        _t('每行一条，格式：标题 | 说明；留空隐藏整个栏目。')
+        _t('每行一条，格式：标题 | 说明（中英文竖线均可）；自动生成「这里写什么」栏目，留空隐藏整个栏目。')
     );
     $aboutTopics->addRule($aboutTextRule, _t('关于页文本字段最多 2000 字。'));
+    $aboutTopics->input->setAttribute('placeholder', $aboutPlaceholder(
+        "技术笔记 | 服务器、博客与各种小工具\n"
+        . "阅读随想 | 读书笔记与偶尔的长文\n"
+        . "生活片段 | 日常、旅行和值得记住的小事"
+    ));
     $form->addInput($aboutTopics);
 
     $aboutTopicsTitle = new \Typecho\Widget\Helper\Form\Element\Text(
@@ -2481,9 +2575,10 @@ function themeConfig($form)
         null,
         _t('这里写什么'),
         _t('内容方向标题'),
-        _t('留空使用默认「这里写什么」。')
+        _t('「内容方向」栏目的标题，最多 60 字；留空前台显示默认「这里写什么」。')
     );
     $aboutTopicsTitle->addRule($aboutTitleRule, _t('关于页小标题最多 60 字。'));
+    $aboutTopicsTitle->input->setAttribute('placeholder', $aboutPlaceholder('这里写什么'));
     $form->addInput($aboutTopicsTitle);
 
     $aboutTheme = new \Typecho\Widget\Helper\Form\Element\Textarea(
@@ -2491,9 +2586,13 @@ function themeConfig($form)
         null,
         null,
         _t('关于主题'),
-        _t('支持 Markdown；留空隐藏整个栏目。')
+        _t('「关于这个主题」栏目的正文，支持 Markdown，可分段、加粗、列表；最多 2000 字，留空隐藏整个栏目。')
     );
     $aboutTheme->addRule($aboutTextRule, _t('关于页文本字段最多 2000 字。'));
+    $aboutTheme->input->setAttribute('placeholder', $aboutPlaceholder(
+        "本站使用 **YingK** 主题：一个安静、克制的 Typecho 单栏博客主题。它把阅读体验放在第一位，只保留正文、日期与少量必要信息，让内容自己说话。\n\n"
+        . "主题支持深色模式、代码高亮与复制、局部无刷新加载，以及可自由配置的关于页。"
+    ));
     $form->addInput($aboutTheme);
 
     $aboutThemeTitle = new \Typecho\Widget\Helper\Form\Element\Text(
@@ -2501,9 +2600,10 @@ function themeConfig($form)
         null,
         _t('关于这个主题'),
         _t('主题介绍标题'),
-        _t('留空使用默认「关于这个主题」。')
+        _t('主题介绍栏目的标题，最多 60 字；留空前台显示默认「关于这个主题」。')
     );
     $aboutThemeTitle->addRule($aboutTitleRule, _t('关于页小标题最多 60 字。'));
+    $aboutThemeTitle->input->setAttribute('placeholder', $aboutPlaceholder('关于这个主题'));
     $form->addInput($aboutThemeTitle);
 
     $aboutStack = new \Typecho\Widget\Helper\Form\Element\Textarea(
@@ -2511,9 +2611,15 @@ function themeConfig($form)
         null,
         null,
         _t('技术栈'),
-        _t('每行一条，格式：组件 | 内容；自动生成两列表格，留空隐藏整个栏目。')
+        _t('每行一条，格式：组件 | 内容（中英文竖线均可）；自动生成两列表格，最多 2000 字，留空隐藏整个栏目。')
     );
     $aboutStack->addRule($aboutTextRule, _t('关于页文本字段最多 2000 字。'));
+    $aboutStack->input->setAttribute('placeholder', $aboutPlaceholder(
+        "Typecho | 轻量博客程序\n"
+        . "YingK | 当前使用的主题\n"
+        . "Nginx | Web 服务器\n"
+        . "Cloudflare | DNS 与 CDN"
+    ));
     $form->addInput($aboutStack);
 
     $aboutStackTitle = new \Typecho\Widget\Helper\Form\Element\Text(
@@ -2521,9 +2627,10 @@ function themeConfig($form)
         null,
         _t('技术栈'),
         _t('技术栈标题'),
-        _t('留空使用默认「技术栈」。')
+        _t('技术栈栏目的标题，最多 60 字；留空前台显示默认「技术栈」。')
     );
     $aboutStackTitle->addRule($aboutTitleRule, _t('关于页小标题最多 60 字。'));
+    $aboutStackTitle->input->setAttribute('placeholder', $aboutPlaceholder('技术栈'));
     $form->addInput($aboutStackTitle);
 
     $aboutSectionsStored = $themeOptions->aboutExtraSections;
@@ -2588,9 +2695,10 @@ function themeConfig($form)
         null,
         null,
         _t('结尾寄语'),
-        _t('支持 Markdown；显示在技术栈之后、统计与「完」之前，留空不显示。')
+        _t('关于页结尾的一段话，支持 Markdown；显示在全部内容之后、统计与「完」之前，最多 2000 字，留空不显示。')
     );
     $aboutOutro->addRule($aboutTextRule, _t('关于页文本字段最多 2000 字。'));
+    $aboutOutro->input->setAttribute('placeholder', $aboutPlaceholder('感谢你的阅读。愿我们都能在自己的节奏里，持续记录，保持好奇。'));
     $form->addInput($aboutOutro);
 
     foreach ([$aboutIntro, $aboutQuote, $aboutTopics, $aboutTheme, $aboutStack, $aboutOutro] as $aboutTextField) {
@@ -2605,8 +2713,9 @@ function themeConfig($form)
         null,
         null,
         _t('建站日期'),
-        _t('关于页「运行」统计的起始日期，格式 YYYY-MM-DD（例如 2024-05-01）；留空则使用最早一篇文章的日期。')
+        _t('用于关于页「运行时长」统计与站点足迹「站点建立」，格式 YYYY-MM-DD（例如 2024-05-01）；留空则使用最早一篇文章的发布日期。')
     );
+    $siteStartDate->input->setAttribute('placeholder', $aboutPlaceholder('2024-05-01'));
     $form->addInput($siteStartDate);
 
     $aboutStats = new \Typecho\Widget\Helper\Form\Element\Checkbox(
@@ -2718,7 +2827,7 @@ function themeConfigHandle(array $settings, bool $isInit): bool
         return false;
     }
 
-    unset($settings['fontFile'], $settings['yingAdminSkin']);
+    unset($settings['fontFile'], $settings['yingAdminSkin'], $settings['yingAdminGuide']);
     $settings['fontUrl'] = trim((string)($settings['fontUrl'] ?? ''));
     $settings['stickyPosts'] = implode(', ', array_slice(
         yingStickyTokens((string)($settings['stickyPosts'] ?? '')),

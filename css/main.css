@@ -2264,7 +2264,7 @@ body.has-custom-bg .main {
 
 .about-letter-intro ul,
 .about-letter-intro ol,
-.about-letter-body ul,
+.about-letter-body ul:not(.about-letter-topics),
 .about-letter-body ol {
     margin: 0 0 9px;
     padding-left: 1.4em;
@@ -2349,6 +2349,17 @@ body.has-custom-bg .main {
 
 .about-letter .about-stack-table {
     margin: 0;
+}
+
+/* 技术栈表格首列去掉单元格左内边距，让表头文字与相邻栏目的正文左缘对齐 */
+.about-letter .about-stack-table th:first-child,
+.about-letter .about-stack-table td:first-child {
+    padding-left: 0;
+}
+
+.about-letter .about-stack-table th:last-child,
+.about-letter .about-stack-table td:last-child {
+    padding-right: 0;
 }
 
 .about-dossier > .about-footprint,

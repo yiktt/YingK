@@ -76,7 +76,7 @@ $friendCount = count($friends);
 ?>
 
 <header class="links-head">
-    <h1 class="page-title" itemprop="name headline"><?php echo htmlspecialchars((string)$this->title, ENT_QUOTES, 'UTF-8'); ?></h1>
+    <h1 class="page-title" itemprop="name headline"><?php echo yingTitleHtml((string)$this->title); ?></h1>
     <?php if ($friendCount > 0): ?><span class="links-total"><?php echo sprintf(_t('%d 位'), $friendCount); ?></span><?php endif; ?>
 </header>
 <div class="post-content links-body">
